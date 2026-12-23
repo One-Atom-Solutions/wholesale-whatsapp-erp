@@ -18,7 +18,7 @@ WhatsApp sirf darwaza hai: baat, order aur hisab portal par hota hai.
 
 ## Abhi baqi
 
-- AI ke jawab (plan: SenseNova API, `https://token.sensenova.ai/v1`, OpenAI jaisa API). **Abhi code mein nahi hai.**
+- AI ki voice aur parchi ki photo. AI abhi sirf portal ke text par jawab deta hai.
 - Chat mein photo, file aur voice.
 - Plans, payments aur super admin.
 - Password reset, discount, branches, website widget.
@@ -64,6 +64,12 @@ Browser mein `http://localhost:3000` kholein.
 4. Inbox mein **Customer chat link** kholein aur customer ban kar message karein.
 5. **Staff** page se apne mulazim ka account banayein.
 
+## AI jawab (optional)
+
+`.env.local` mein `SENSENOVA_API_KEY=` ke aage apni key likhein, phir `npm run ai-check` se test karein
+ur server dobara chalayein. AI rate sirf aap ki product list se batata hai, order ka total code banata hai,
+aur shak ho to chat par **Staff chahiye** lag jata hai. Testing mein asli customers ka data na bhejein.
+
 ## WhatsApp jorna (optional)
 
 > Baileys WhatsApp ka **official tareeqa nahi** hai aur us ke terms ke khilaf hai. Number ban ho sakta hai.
@@ -88,6 +94,7 @@ Customer ka chat link `PORTAL_URL` se banta hai. `localhost` wala link sirf isi 
 | `npm test` | Accounts, stock, billing aur chat ke tests |
 | `npm run lint` | Code check |
 | `npm run build` | Production build |
+| `npm run ai-check` | Asli AI API ka test |
 | `npm run whatsapp -- <shop>` | WhatsApp worker |
 
 ## Folders

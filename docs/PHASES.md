@@ -29,3 +29,7 @@ Test: Phase 5 se pehle asli parchiyan aur voice notes jama karein.
 - Done: bill from products (stock reduces), cash/udhaar, khata payments, bill list, 80mm print (browser print/PDF).
 - Done: partial return and bill cancel (owner only).
 - Left: discount, cash change, sharing the bill in chat.
+
+## Phase 5 status
+- Done: text replies on portal chat, order draft with database prices, handover to staff.
+- Tried with the real SenseNova API (`npm run ai-check`). Left: voice, slip photo, quotas.
