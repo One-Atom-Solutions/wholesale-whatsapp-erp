@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 
 export type ChatMessage = { id: number; sender: "customer" | "ai" | "staff"; channel: "portal" | "whatsapp"; body: string; created_at: Date };
-export type Chat = { id: number; name: string; phone: string | null; last: string; last_at: Date; unread: number; whatsapp: boolean };
+export type Chat = { id: number; name: string; phone: string | null; last: string; last_at: Date; unread: number; whatsapp: boolean; needs_staff: boolean };
 export type Incoming = { waId: string; phone: string | null; name: string; text: string; id: string; fromMe: boolean };
 
 // The message the "WhatsApp se jarein" button pre-fills.
@@ -27,7 +27,8 @@ async function addMessage(db: PGlite | Transaction, conversation: number, sender
   );
   if (res.rows.length === 0) return;
   await db.query(
-    `update conversations set last_at = now(), unread = case when $2 = 'customer' then unread + 1 else 0 end where id = $1`,
+    `update conversations set last_at = now(), unread = case when $2 = 'customer' then unread + 1 else 0 end,
+       needs_staff = needs_staff and $2 <> 'staff' where id = $1`,
     [conversation, sender],
   );
 }
@@ -83,7 +84,7 @@ export async function staffReply(db: PGlite, tenant: number, conversation: numbe
 
 export async function inbox(db: PGlite, tenant: number) {
   const res = await db.query<Chat>(
-    `select c.id, coalesce(k.name, 'Website visitor #' || c.id) as name, k.phone, c.last_at, c.unread,
+    `select c.id, coalesce(k.name, 'Website visitor #' || c.id) as name, k.phone, c.last_at, c.unread, c.needs_staff,
        k.id is not null as whatsapp,
        coalesce((select body from messages m where m.conversation_id = c.id order by m.id desc limit 1), '') as last
      from conversations c left join contacts k on k.id = c.contact_id

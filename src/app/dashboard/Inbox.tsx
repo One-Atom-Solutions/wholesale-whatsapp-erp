@@ -15,6 +15,7 @@ import { loadInbox, reply } from "./chat-actions";
 const filters = [
   { id: "all", name: "Sab" },
   { id: "unread", name: "Naye" },
+  { id: "staff", name: "Staff chahiye" },
   { id: "whatsapp", name: "WhatsApp" },
 ];
 const iconButton = "grid size-11 place-items-center rounded-full text-slate-600 hover:bg-black/5";
@@ -61,7 +62,7 @@ export function Inbox({ shopName, slug, userName, isOwner }: { shopName: string;
 
   const visible = data.chats.filter(
     (c) =>
-      (filter === "all" || (filter === "unread" ? c.unread > 0 : c.whatsapp)) &&
+      (filter === "all" || (filter === "unread" ? c.unread > 0 : filter === "staff" ? c.needs_staff : c.whatsapp)) &&
       `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
@@ -164,6 +165,7 @@ export function Inbox({ shopName, slug, userName, isOwner }: { shopName: string;
                     <span className="truncate">{c.name}</span>
                     <span className={`text-xs ${c.unread ? "font-semibold text-(--brand)" : "text-slate-500"}`}>{clock(c.last_at)}</span>
                   </span>
+                  {c.needs_staff && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Staff chahiye</span>}
                   <span className="flex items-center justify-between gap-2 text-sm text-slate-500">
                     <span className="truncate">{c.last}</span>
                     {c.unread > 0 && c.id !== active && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-(--brand) text-xs text-white">{c.unread}</span>}

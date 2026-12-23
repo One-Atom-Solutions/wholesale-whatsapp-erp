@@ -128,6 +128,7 @@ create table if not exists link_tokens (
   used_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table conversations add column if not exists needs_staff boolean not null default false;
 -- earlier builds inserted shop 1 by hand; keep the id counter ahead of it
 select setval(pg_get_serial_sequence('tenants', 'id'), coalesce((select max(id) from tenants), 0) + 1, false);
 `;

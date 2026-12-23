@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
-    "whatsapp": "node --env-file=.env.local whatsapp/worker.mjs"
+    "whatsapp": "node --env-file=.env.local whatsapp/worker.mjs",
+    "ai-check": "node --env-file=.env.local scripts/ai-check.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

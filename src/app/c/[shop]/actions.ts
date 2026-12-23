@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { aiConfig, answer } from "@/lib/ai";
 import { listMessages, redeemLink, sendFromVisitor, visitorChat } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { attempt, type FormState } from "@/lib/form";
@@ -24,6 +26,13 @@ export async function sendMessage(slug: string, text: string) {
     const old = await visitorToken(shop.id);
     const token = await sendFromVisitor(await getDb(), shop.id, old, String(text));
     if (token !== old) await rememberVisitor(shop.id, token);
+    const config = aiConfig(process.env);
+    if (config) {
+      const db = await getDb();
+      const chat = await visitorChat(db, shop.id, token);
+      // The customer does not wait for the AI; the chat picks the reply up on its next refresh.
+      if (chat) after(() => answer(db, shop.id, chat.id, config).catch((e) => console.error("AI:", e.message)));
+    }
     return {};
   } catch (e) {
     console.error(e);
