@@ -22,3 +22,8 @@ body {
   .receipt { max-width: 72mm; color: black; }
   @page { margin: 4mm; }
 }
+
+[dir="rtl"] {
+  font-family: var(--font-urdu), serif;
+  line-height: 2;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useT } from "@/components/Lang";
 import type { FormState } from "@/lib/form";
 
 type Field = { name: string; label: string; type?: string; hint?: string };
@@ -11,6 +12,7 @@ export function AccountForm({ action, fields, button }: {
   button: string;
 }) {
   const [state, submit, pending] = useActionState(action, {});
+  const t = useT();
   return (
     <form action={submit} className="space-y-3">
       {fields.map((f) => (
@@ -28,7 +30,7 @@ export function AccountForm({ action, fields, button }: {
       ))}
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <button disabled={pending} className="min-h-11 w-full rounded-lg bg-emerald-700 font-semibold text-white disabled:opacity-40">
-        {pending ? "Zara rukein..." : button}
+        {pending ? t("Please wait...") : button}
       </button>
     </form>
   );

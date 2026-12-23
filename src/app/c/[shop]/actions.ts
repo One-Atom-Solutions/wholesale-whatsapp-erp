@@ -6,6 +6,8 @@ import { aiConfig, answer } from "@/lib/ai";
 import { listMessages, redeemLink, sendFromVisitor, visitorChat } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { attempt, type FormState } from "@/lib/form";
+import { problemText, translate } from "@/lib/i18n";
+import { currentLang } from "@/lib/lang";
 import { findShop, rememberVisitor, visitorToken } from "./shop";
 
 // Public actions: everything is scoped by the shop and this browser's own cookie.
@@ -21,29 +23,30 @@ export async function loadChat(slug: string) {
 
 export async function sendMessage(slug: string, text: string) {
   const shop = await findShop(slug);
-  if (!shop) return { error: "Dukan nahi mili." };
+  if (!shop) return { error: translate(await currentLang(), "Shop not found.") };
   try {
     const old = await visitorToken(shop.id);
     const token = await sendFromVisitor(await getDb(), shop.id, old, String(text));
     if (token !== old) await rememberVisitor(shop.id, token);
     const config = aiConfig(process.env);
     if (config) {
+      const lang = await currentLang();
       const db = await getDb();
       const chat = await visitorChat(db, shop.id, token);
       // The customer does not wait for the AI; the chat picks the reply up on its next refresh.
-      if (chat) after(() => answer(db, shop.id, chat.id, config).catch((e) => console.error("AI:", e.message)));
+      if (chat) after(() => answer(db, shop.id, chat.id, config, fetch, lang).catch((e) => console.error("AI:", e.message)));
     }
     return {};
   } catch (e) {
     console.error(e);
-    return { error: e instanceof Error ? e.message : "Message nahi gaya." };
+    return { error: problemText(await currentLang(), e, "The message was not sent.") };
   }
 }
 
 export async function openChat(_: FormState, form: FormData): Promise<FormState> {
   const slug = String(form.get("shop") ?? "");
   const shop = await findShop(slug);
-  if (!shop) return { error: "Dukan nahi mili." };
+  if (!shop) return { error: translate(await currentLang(), "Shop not found.") };
   const state = await attempt(form, async () => {
     const token = await redeemLink(await getDb(), shop.id, String(form.get("k") ?? ""), await visitorToken(shop.id));
     await rememberVisitor(shop.id, token);

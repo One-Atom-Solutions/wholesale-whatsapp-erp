@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { AccountForm } from "@/components/AccountForm";
+import { getT } from "@/lib/lang";
 import { login } from "../actions";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <>
-      <h1 className="text-2xl font-bold">Dukan mein aayein</h1>
+      <h1 className="text-2xl font-bold">{t("Sign in to your shop")}</h1>
       <AccountForm
         action={login}
-        button="Andar aayein"
+        button={t("Sign in")}
         fields={[
-          { name: "phone", label: "Mobile number", type: "tel", hint: "03XXXXXXXXX" },
-          { name: "password", label: "Password", type: "password" },
+          { name: "phone", label: t("Mobile number"), type: "tel", hint: "03XXXXXXXXX" },
+          { name: "password", label: t("Password"), type: "password" },
         ]}
       />
-      <Link href="/signup" className="text-center text-emerald-800 underline">Nayi dukan register karein</Link>
+      <Link href="/signup" className="text-center text-emerald-800 underline">{t("Register a new shop")}</Link>
     </>
   );
 }
