@@ -1,39 +1,41 @@
 # Wholesale WhatsApp ERP
 
-Wholesale dukanon (jaise Urdu Bazar ya Shah Alam market) ke liye chhota ERP aur customer chat.
-WhatsApp sirf darwaza hai: baat, order aur hisab portal par hota hai.
+A small ERP and customer chat for wholesale shops (for example in Lahore's Urdu Bazar or Shah Alam market).
+WhatsApp is only the front door: conversations, orders and accounts live in the portal.
 
-> **Halat: development mein.** Abhi sirf apne computer par chalane ke liye hai. Ise online na lagayein
-> (neeche "Online lagane se pehle" dekhein).
+> **Status: in development.** Runs on your own computer only. Do not put it online yet
+> (see "Before going live").
 
-## Kya bana hai
+## What works
 
-- **Chat:** customer ke liye mobile chat, dukan ke liye inbox. Messages database mein save hote hain.
-- **Look:** color themes aur dukan ka apna logo (abhi browser mein save hota hai).
-- **Accounts:** dukan register, mobile number se login, malik aur staff. Har dukan ka data alag.
-- **Products:** price, stock andar/bahar, kam stock ka nishan.
-- **Billing:** bill, udhaar khata, wapsi, bill cancel, aaj ki sale, 80mm print.
-- **WhatsApp:** linked device (Baileys) messages portal mein copy karta hai. Customer ke maangne par
-  us ko apni chat ka aik dafa chalne wala link bhejta hai. Is ke ilawa kuch nahi bhejta.
+- **Chat:** a mobile chat for customers and an inbox for the shop, saved in the database.
+- **Languages:** English, Roman Urdu and Urdu (right-to-left), chosen by each user.
+- **Shop portal:** side menu (bottom bar on phones), dashboard (today's sale, udhaar, low stock, chats needing staff) and settings.
+- **Look:** colour themes and the shop's own logo (stored in the browser for now).
+- **Accounts:** shop registration, mobile-number login, owner and staff roles. Each shop's data is separate.
+- **Products:** price, stock in and out, low-stock warning.
+- **Billing:** bills, udhaar (credit) khata, returns, cancellation, today's sale, 80mm printing.
+- **AI (optional):** answers portal chat, drafts order lists with database prices, hands over to staff.
+- **WhatsApp:** a linked device (Baileys) copies messages into the portal. When a customer asks, it sends
+  them a one-time link to their chat. It sends nothing else.
 
-## Abhi baqi
+## Not done yet
 
-- AI ki voice aur parchi ki photo. AI abhi sirf portal ke text par jawab deta hai.
-- Chat mein photo, file aur voice.
-- Plans, payments aur super admin.
-- Password reset, discount, branches, website widget.
-- WhatsApp asli number se abhi test nahi hua.
+- Photos, files and voice in chat; AI for voice and slip photos; AI replies on WhatsApp.
+- Plans, payments and super admin.
+- Password reset, discounts, branches, website widget.
+- WhatsApp has not been tried with a real number yet.
 
-Tafseel: [docs/PHASES.md](docs/PHASES.md) · UI ke usool: [docs/UI_UX.md](docs/UI_UX.md)
+Details: [docs/PHASES.md](docs/PHASES.md) · UI rules: [docs/UI_UX.md](docs/UI_UX.md)
 
-## Zaroorat
+## Requirements
 
 - [Node.js](https://nodejs.org) 24
 - Git
 
-Alag database install karne ki zaroorat nahi: andar chalne wala Postgres (PGlite) data `.data/` mein rakhta hai.
+No database to install: an embedded Postgres (PGlite) keeps data in `.data/`.
 
-## Chalane ka tareeqa
+## Setup
 
 ```bash
 git clone https://github.com/One-Atom-Solutions/wholesale-whatsapp-erp.git
@@ -41,78 +43,82 @@ cd wholesale-whatsapp-erp
 npm install
 ```
 
-`.env.example` ko `.env.local` ke naam se copy karein aur `WA_SECRET` mein lamba random code likhein.
-Code banane ke liye:
+Copy `.env.example` to `.env.local` and set `WA_SECRET` to a long random value:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Phir:
+Then start the app and open `http://localhost:3000`:
 
 ```bash
 npm run dev
 ```
 
-Browser mein `http://localhost:3000` kholein.
+## First use
 
-## Pehli dafa istemal
+1. Register a **New shop**. You become its owner.
+2. Add items, prices and stock under **Products**.
+3. Create a **New bill**. Udhaar needs a customer name.
+4. Open **Customer chat link** from the inbox and send a message as a customer.
+5. Add employee accounts on the **Staff** page.
 
-1. **Nayi dukan** register karein. Aap malik ban jate hain.
-2. **Products** mein cheezein, price aur stock likhein.
-3. **Naya bill** banayein. Udhaar ke liye customer ka naam zaroori hai.
-4. Inbox mein **Customer chat link** kholein aur customer ban kar message karein.
-5. **Staff** page se apne mulazim ka account banayein.
+The language menu is on every main screen.
 
-## AI jawab (optional)
+## AI replies (optional)
 
-`.env.local` mein `SENSENOVA_API_KEY=` ke aage apni key likhein, phir `npm run ai-check` se test karein
-ur server dobara chalayein. AI rate sirf aap ki product list se batata hai, order ka total code banata hai,
-aur shak ho to chat par **Staff chahiye** lag jata hai. Testing mein asli customers ka data na bhejein.
+Set `SENSENOVA_API_KEY` in `.env.local`, test it with `npm run ai-check`, then restart the server.
+The AI quotes rates only from your product list, order totals are calculated by the code, and unclear
+cases are marked **Needs staff**. Phone numbers are hidden before messages are sent to the provider.
+Do not use real customer data while testing.
 
-## WhatsApp jorna (optional)
+## Connecting WhatsApp (optional)
 
-> Baileys WhatsApp ka **official tareeqa nahi** hai aur us ke terms ke khilaf hai. Number ban ho sakta hai.
-> Sirf alag test number istemal karein. Worker us number ki tamam personal chats parhta hai.
+> Baileys is **not an official WhatsApp API** and is against WhatsApp's terms. The number can be banned.
+> Use a separate test number. The worker reads all personal chats of that number.
 
-Portal chalta rahe, aur doosre terminal mein (`your-shop` ki jagah chat link ka aakhri hissa):
+Keep the app running and, in a second terminal (replace `your-shop` with the last part of your chat link):
 
 ```bash
 npm run whatsapp -- your-shop
 ```
 
-QR aaye to phone mein **WhatsApp → Linked devices → Link a device** se scan karein.
-Band karne ke liye `Ctrl+C`. Sab kuch bhejna rokne ke liye `.env.local` mein `WA_SEND=off`.
+Scan the QR code from **WhatsApp → Linked devices → Link a device**. Stop with `Ctrl+C`.
+Set `WA_SEND=off` in `.env.local` to block all sending.
 
-Customer ka chat link `PORTAL_URL` se banta hai. `localhost` wala link sirf isi computer par khulta hai.
+Chat links are built from `PORTAL_URL`. A `localhost` link only opens on this computer.
 
 ## Commands
 
-| Command | Kaam |
+| Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
-| `npm test` | Accounts, stock, billing aur chat ke tests |
+| `npm test` | Tests |
 | `npm run lint` | Code check |
 | `npm run build` | Production build |
-| `npm run ai-check` | Asli AI API ka test |
 | `npm run whatsapp -- <shop>` | WhatsApp worker |
+| `npm run ai-check` | Test the real AI API |
 
 ## Folders
 
 ```
 src/app/c/[shop]     customer chat
 src/app/dashboard    inbox, products, bills, khata, staff
-src/lib              database, accounts, billing, chat
+src/lib              database, accounts, billing, chat, AI, languages
 whatsapp/worker.mjs  WhatsApp worker
 tests                tests
 ```
 
 Stack: Next.js, React, Tailwind, PGlite (Postgres), Baileys.
 
-## Online lagane se pehle
+## Adding text to the app
 
-- Signup sirf super admin ke haath mein karna (abhi koi bhi dukan bana sakta hai).
-- PGlite se asli Postgres server par jana, aur backup.
-- HTTPS aur domain.
-- Password reset aur login par mazeed rok.
-- Load aur security test.
+All screen text is in `src/lib/i18n.ts`: the English sentence is the key, followed by Roman Urdu and Urdu.
+
+## Before going live
+
+- Only a super admin should be able to create shops (signup is open to anyone now).
+- Move from PGlite to a Postgres server, with backups.
+- HTTPS and a domain.
+- Password reset and stronger rate limits.
+- Load and security testing.
