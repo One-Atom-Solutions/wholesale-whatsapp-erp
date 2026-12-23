@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+}
+
+/* Dotted chat wallpaper on top of the theme colour */
+.chat-wall {
+  background-color: var(--wall);
+  background-image: radial-gradient(rgb(0 0 0 / 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* 80mm thermal receipt; also fine on A4 */
+@media print {
+  body { background: white; }
+  .receipt { max-width: 72mm; color: black; }
+  @page { margin: 4mm; }
+}
