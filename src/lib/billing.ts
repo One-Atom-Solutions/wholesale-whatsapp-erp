@@ -1,3 +1,4 @@
+import { Problem } from "./i18n.ts";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 
 export type Line = { productId: number; qty: number };
@@ -31,14 +32,14 @@ export async function createBill(
   input: { requestId: string; customer: string; lines: Line[]; paid: number | null },
 ) {
   const name = input.customer.trim();
-  if (name.length > 80) throw new Error("Customer ka naam 80 harf tak rakhein.");
+  if (name.length > 80) throw new Problem("Keep the customer name within 80 characters.");
   const qtys = new Map<number, number>();
   for (const l of input.lines) {
-    if (!Number.isInteger(l.qty) || l.qty <= 0 || l.qty > 100_000) throw new Error("Tadaad theek likhein.");
+    if (!Number.isInteger(l.qty) || l.qty <= 0 || l.qty > 100_000) throw new Problem("Enter a valid quantity.");
     qtys.set(l.productId, (qtys.get(l.productId) ?? 0) + l.qty);
   }
-  if (qtys.size === 0) throw new Error("Bill mein koi cheez nahi.");
-  if (!input.requestId) throw new Error("Page dobara kholein.");
+  if (qtys.size === 0) throw new Problem("The bill has no items.");
+  if (!input.requestId) throw new Problem("Open the page again.");
 
   return db.transaction(async (tx) => {
     await lockShop(tx, who.tenant_id);
@@ -55,16 +56,16 @@ export async function createBill(
       );
       if (!res.rows[0]) {
         const p = await tx.query<{ name: string; stock: number }>(`select name, stock from products where id = $1 and tenant_id = $2`, [productId, who.tenant_id]);
-        throw new Error(p.rows[0] ? `${p.rows[0].name}: sirf ${p.rows[0].stock} stock mein hain.` : "Product nahi mila.");
+        throw p.rows[0] ? new Problem("{name}: only {n} in stock.", { name: p.rows[0].name, n: p.rows[0].stock }) : new Problem("Product not found.");
       }
       items.push({ productId, qty, ...res.rows[0] });
     }
 
     const total = items.reduce((sum, i) => sum + i.qty * i.price, 0);
-    if (total > MAX) throw new Error("Bill bohat bara hai.");
+    if (total > MAX) throw new Problem("The bill is too large.");
     const paid = input.paid ?? total;
-    if (!Number.isInteger(paid) || paid < 0 || paid > total) throw new Error("Mili hui raqam total se zyada nahi ho sakti.");
-    if (paid < total && !name) throw new Error("Udhaar ke liye customer ka naam likhein.");
+    if (!Number.isInteger(paid) || paid < 0 || paid > total) throw new Problem("Amount received cannot be more than the total.");
+    if (paid < total && !name) throw new Problem("Enter the customer name for udhaar.");
 
     let customerId: number | null = null;
     if (name) {
@@ -134,12 +135,12 @@ export async function balances(db: PGlite, tenant: number) {
 }
 
 export async function receivePayment(db: PGlite, who: Who, customerId: number, amount: number) {
-  if (!Number.isInteger(amount) || amount <= 0) throw new Error("Raqam likhein.");
+  if (!Number.isInteger(amount) || amount <= 0) throw new Problem("Enter an amount.");
   await db.transaction(async (tx) => {
     await lockShop(tx, who.tenant_id);
     const c = await tx.query(`select id from customers where id = $1 and tenant_id = $2`, [customerId, who.tenant_id]);
-    if (!c.rows[0]) throw new Error("Customer nahi mila.");
-    if (amount > (await balanceOf(tx, who.tenant_id, customerId))) throw new Error("Raqam baqaya se zyada hai.");
+    if (!c.rows[0]) throw new Problem("Customer not found.");
+    if (amount > (await balanceOf(tx, who.tenant_id, customerId))) throw new Problem("The amount is more than the balance.");
     await tx.query(`insert into khata_payments (tenant_id, customer_id, amount, created_by) values ($1, $2, $3, $4)`, [who.tenant_id, customerId, amount, who.id]);
   });
 }
@@ -151,8 +152,8 @@ export async function returnItems(
   who: Who & { role: string },
   input: { billId: number; requestId: string; lines: { itemId: number; qty: number }[] | "all" },
 ) {
-  if (who.role !== "owner") throw new Error("Sirf dukan ka malik wapsi ya cancel kar sakta hai.");
-  if (!input.requestId) throw new Error("Page dobara kholein.");
+  if (who.role !== "owner") throw new Problem("Only the shop owner can return goods or cancel.");
+  if (!input.requestId) throw new Problem("Open the page again.");
 
   await db.transaction(async (tx) => {
     await lockShop(tx, who.tenant_id);
@@ -164,8 +165,8 @@ export async function returnItems(
       [input.billId, who.tenant_id],
     );
     const b = bill.rows[0];
-    if (!b) throw new Error("Bill nahi mila.");
-    if (b.cancelled_at) throw new Error("Ye bill pehle hi cancel hai.");
+    if (!b) throw new Problem("Bill not found.");
+    if (b.cancelled_at) throw new Problem("This bill is already cancelled.");
 
     const items = await tx.query<{ id: number; product_id: number; name: string; price: number; left: number }>(
       `select i.id, i.product_id, i.name, i.price,
@@ -177,15 +178,15 @@ export async function returnItems(
       input.lines === "all"
         ? items.rows.filter((i) => i.left > 0).map((i) => ({ itemId: i.id, qty: i.left }))
         : input.lines.filter((l) => l.qty !== 0);
-    if (wanted.length === 0 && input.lines !== "all") throw new Error("Wapsi ki tadaad likhein.");
+    if (wanted.length === 0 && input.lines !== "all") throw new Problem("Enter the quantity being returned.");
 
     const picked = wanted.map((l) => {
       const item = items.rows.find((i) => i.id === l.itemId);
-      if (!item) throw new Error("Ye cheez is bill mein nahi.");
-      if (!Number.isInteger(l.qty) || l.qty < 0 || l.qty > item.left) throw new Error(`${item.name}: sirf ${item.left} wapas ho sakte hain.`);
+      if (!item) throw new Problem("This item is not on the bill.");
+      if (!Number.isInteger(l.qty) || l.qty < 0 || l.qty > item.left) throw new Problem("{name}: only {n} can be returned.", { name: item.name, n: item.left });
       return { ...item, qty: l.qty };
     });
-    if (new Set(picked.map((p) => p.id)).size !== picked.length) throw new Error("Wapsi theek nahi.");
+    if (new Set(picked.map((p) => p.id)).size !== picked.length) throw new Problem("This return is not valid.");
 
     const amount = picked.reduce((sum, p) => sum + p.qty * p.price, 0);
     let cut = 0;

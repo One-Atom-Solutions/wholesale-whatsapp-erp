@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { receiveWhatsApp } from "@/lib/chat";
 import { getDb } from "@/lib/db";
+import { translate } from "@/lib/i18n";
 
 // Only the WhatsApp worker on our own server may call this.
 function allowed(request: Request) {
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     return Response.json({});
   }
 
-  const { linkToken } = await receiveWhatsApp(db, tenant, {
+  const { linkToken, lang = "en" } = await receiveWhatsApp(db, tenant, {
     waId: String(body.waId ?? ""),
     phone: body.phone ? String(body.phone) : null,
     name: String(body.name ?? ""),
@@ -36,5 +37,5 @@ export async function POST(request: Request) {
   if (!linkToken) return Response.json({});
   const portal = process.env.PORTAL_URL || "http://localhost:3000";
   const link = `${portal}/c/${encodeURIComponent(String(body.shop))}/open?k=${linkToken}`;
-  return Response.json({ reply: `Ye raha aap ki chat ka link (10 minute tak chalega):\n${link}` });
+  return Response.json({ reply: `${translate(lang, "Here is your chat link (works for 10 minutes):")}\n${link}` });
 }

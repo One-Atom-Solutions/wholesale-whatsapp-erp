@@ -36,7 +36,7 @@ test("AI drafts with database prices and hands over to staff", async () => {
 
   await sendFromVisitor(db, 1, token, "aur 5 stapler");
   await answer(db, 1, id, config, reply(order([{ product: "Stapler", qty: 5 }])).fetcher);
-  assert.match((await last()).body, /check karenge: Stapler/);
+  assert.match((await last()).body, /will check these: Stapler/);
   assert.equal((await inbox(db, 1))[0].needs_staff, true);
 
   // silent while a person is needed, and for a while after staff reply

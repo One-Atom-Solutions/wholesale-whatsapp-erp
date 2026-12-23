@@ -84,16 +84,16 @@ async function start() {
 
   sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
     if (qr) {
-      console.log("\nWhatsApp > Linked devices > Link a device, phir ye QR scan karein:\n");
+      console.log("\nIn WhatsApp open Linked devices > Link a device and scan this QR code:\n");
       qrcode.generate(qr, { small: true });
     }
     if (connection === "open") {
-      console.log("WhatsApp jur gaya.");
+      console.log("WhatsApp connected.");
       await post({ type: "connected", number: sock.user.id.split("@")[0].split(":")[0] }).catch((e) => console.error(e.message));
     }
     if (connection === "close") {
       if (lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut) {
-        console.log("WhatsApp se logout ho gaya. Dobara chalayein aur naya QR scan karein.");
+        console.log("Logged out of WhatsApp. Run again and scan the new QR code.");
         await post({ type: "connected", number: "" }).catch(() => {});
         await rm(authDir, { recursive: true, force: true });
         return;
@@ -106,7 +106,7 @@ async function start() {
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
     if (type !== "notify") return; // old history is not imported
     for (const msg of messages) {
-      await handle(sock, msg).catch((e) => console.error("Message save nahi hua:", e.message));
+      await handle(sock, msg).catch((e) => console.error("Message not saved:", e.message));
     }
   });
 }

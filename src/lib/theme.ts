@@ -2,14 +2,16 @@
 
 import { useSyncExternalStore } from "react";
 
+import type { Key } from "./i18n";
+
 // Shop colour choice. Stored in this browser for now; saved per shop in Phase 2.
-export const themes = [
-  { id: "classic", name: "Classic (chat app jaisa)", brand: "#1daa61", mine: "#d9fdd3", wall: "#f5f1eb", head: "#ffffff", headText: "#111b21" },
-  { id: "green", name: "Hara", brand: "#008069", mine: "#d9fdd3", wall: "#efeae2" },
-  { id: "blue", name: "Neela", brand: "#1565c0", mine: "#d6eaff", wall: "#eaf0f6" },
-  { id: "purple", name: "Jamni", brand: "#6a3fb5", mine: "#eaddff", wall: "#f0ecf6" },
+export const themes: { id: string; name: Key; brand: string; mine: string; wall: string; head?: string; headText?: string }[] = [
+  { id: "classic", name: "Classic (like a chat app)", brand: "#1daa61", mine: "#d9fdd3", wall: "#f5f1eb", head: "#ffffff", headText: "#111b21" },
+  { id: "green", name: "Green", brand: "#008069", mine: "#d9fdd3", wall: "#efeae2" },
+  { id: "blue", name: "Blue", brand: "#1565c0", mine: "#d6eaff", wall: "#eaf0f6" },
+  { id: "purple", name: "Purple", brand: "#6a3fb5", mine: "#eaddff", wall: "#f0ecf6" },
   { id: "maroon", name: "Maroon", brand: "#9b2c3f", mine: "#ffe0e4", wall: "#f4ecec" },
-  { id: "dark", name: "Kala", brand: "#1f2c34", mine: "#dce7ec", wall: "#eceff1" },
+  { id: "dark", name: "Black", brand: "#1f2c34", mine: "#dce7ec", wall: "#eceff1" },
 ];
 
 const KEY = "shop-theme";

@@ -1,21 +1,23 @@
+import { Problem } from "./i18n.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
+import type { Lang } from "./i18n.ts";
 
 export type ChatMessage = { id: number; sender: "customer" | "ai" | "staff"; channel: "portal" | "whatsapp"; body: string; created_at: Date };
 export type Chat = { id: number; name: string; phone: string | null; last: string; last_at: Date; unread: number; whatsapp: boolean; needs_staff: boolean };
 export type Incoming = { waId: string; phone: string | null; name: string; text: string; id: string; fromMe: boolean };
 
-// The message the "WhatsApp se jarein" button pre-fills.
-export const LINK_REQUEST = "Assalam o alaikum, mujhe meri chat ka link bhej dein";
-const asksForLink = (text: string) => text.toLowerCase().includes("meri chat ka link");
+// The "Connect with WhatsApp" button pre-fills a request in the customer's language.
+const requests: [string, Lang][] = [["my chat link", "en"], ["meri chat ka link", "roman"], ["میری چیٹ کا لنک", "ur"]];
+const askedIn = (text: string) => requests.find(([phrase]) => text.toLowerCase().includes(phrase))?.[1];
 
 const sha = (token: string) => createHash("sha256").update(token).digest("hex");
 const newToken = () => randomBytes(24).toString("base64url");
 
 function clean(text: string) {
   const body = text.trim();
-  if (!body) throw new Error("Message khali hai.");
-  if (body.length > 2000) throw new Error("Message bohat lamba hai.");
+  if (!body) throw new Problem("The message is empty.");
+  if (body.length > 2000) throw new Problem("The message is too long.");
   return body;
 }
 
@@ -71,14 +73,14 @@ export async function sendFromVisitor(db: PGlite, tenant: number, token: string 
     `select count(*)::int as n from messages where conversation_id = $1 and sender = 'customer' and created_at > now() - interval '1 minute'`,
     [chat.id],
   );
-  if (recent.rows[0].n >= 20) throw new Error("Thora rukein, phir bhejein.");
+  if (recent.rows[0].n >= 20) throw new Problem("Please wait a little, then send again.");
   await addMessage(db, chat.id, "customer", "portal", body);
   return token!;
 }
 
 export async function staffReply(db: PGlite, tenant: number, conversation: number, text: string) {
   const c = await db.query(`select id from conversations where id = $1 and tenant_id = $2`, [conversation, tenant]);
-  if (!c.rows[0]) throw new Error("Chat nahi mili.");
+  if (!c.rows[0]) throw new Problem("Chat not found.");
   await addMessage(db, conversation, "staff", "portal", clean(text));
 }
 
@@ -98,7 +100,7 @@ export const markRead = (db: PGlite, tenant: number, conversation: number) =>
   db.query(`update conversations set unread = 0 where id = $1 and tenant_id = $2`, [conversation, tenant]);
 
 // A message seen by the WhatsApp worker. Returns a one-time token when the customer asked for their link.
-export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): Promise<{ linkToken?: string }> {
+export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): Promise<{ linkToken?: string; lang?: Lang }> {
   const text = m.text.trim().slice(0, 2000);
   // Never store a sign-in link in chat history.
   if (!text || !m.waId || !m.id || text.includes("/open?k=")) return {};
@@ -126,7 +128,8 @@ export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): 
     if (seen.rows.length) return {};
     await addMessage(tx, chat.rows[0].id, m.fromMe ? "staff" : "customer", "whatsapp", text, m.id);
 
-    if (m.fromMe || !asksForLink(text)) return {};
+    const lang = askedIn(text);
+    if (m.fromMe || !lang) return {};
     const recent = await tx.query<{ n: number }>(
       `select count(*)::int as n from link_tokens where contact_id = $1 and created_at > now() - interval '10 minutes'`,
       [contact],
@@ -134,7 +137,7 @@ export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): 
     if (recent.rows[0].n >= 3) return {};
     const linkToken = newToken();
     await tx.query(`insert into link_tokens (token_hash, contact_id, expires_at) values ($1, $2, now() + interval '10 minutes')`, [sha(linkToken), contact]);
-    return { linkToken };
+    return { linkToken, lang };
   });
 }
 
@@ -148,7 +151,7 @@ export async function redeemLink(db: PGlite, tenant: number, linkToken: string, 
        returning t.contact_id`,
       [sha(linkToken), tenant],
     );
-    if (!used.rows[0]) throw new Error("Ye link purana ho gaya. WhatsApp se naya link mangwayein.");
+    if (!used.rows[0]) throw new Problem("This link has expired. Ask for a new one on WhatsApp.");
     const chat = await tx.query<{ id: number }>(`select id from conversations where contact_id = $1`, [used.rows[0].contact_id]);
     const target = chat.rows[0].id;
     // Keep what was typed in this browser before linking.

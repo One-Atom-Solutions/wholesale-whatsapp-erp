@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
-import { inbox, LINK_REQUEST, listMessages, receiveWhatsApp, redeemLink, sendFromVisitor, staffReply, visitorChat } from "../src/lib/chat.ts";
+import { inbox, listMessages, receiveWhatsApp, redeemLink, sendFromVisitor, staffReply, visitorChat } from "../src/lib/chat.ts";
 
 test("portal chat, WhatsApp copy and one-time link", async () => {
   const db = new PGlite();
@@ -18,19 +18,20 @@ test("portal chat, WhatsApp copy and one-time link", async () => {
   await receiveWhatsApp(db, 1, msg); // redelivery
   await receiveWhatsApp(db, 1, { ...msg, id: "m2", fromMe: true, name: "Shop", text: "ji farmayein" });
 
-  const { linkToken } = await receiveWhatsApp(db, 1, { ...msg, id: "m3", text: LINK_REQUEST });
+  const { linkToken, lang } = await receiveWhatsApp(db, 1, { ...msg, id: "m3", text: "Assalam o alaikum, mujhe meri chat ka link bhej dein" });
+  assert.equal(lang, "roman");
   assert.ok(linkToken);
-  await assert.rejects(redeemLink(db, 2, linkToken, null), /purana/);
+  await assert.rejects(redeemLink(db, 2, linkToken, null), /expired/);
   const linked = await redeemLink(db, 1, linkToken, visitor);
-  await assert.rejects(redeemLink(db, 1, linkToken, null), /purana/); // single use
+  await assert.rejects(redeemLink(db, 1, linkToken, null), /expired/); // single use
 
   const chat = await visitorChat(db, 1, linked);
   assert.equal(chat.linked, true);
   assert.equal((await visitorChat(db, 1, visitor)).id, chat.id);
   const bodies = (await listMessages(db, 1, chat.id)).map((m) => m.body);
-  assert.deepEqual(bodies, ["rate batayein", "salam", "ji farmayein", LINK_REQUEST]);
+  assert.deepEqual(bodies, ["rate batayein", "salam", "ji farmayein", "Assalam o alaikum, mujhe meri chat ka link bhej dein"]);
   assert.equal((await inbox(db, 1)).length, 1);
   assert.equal((await inbox(db, 1))[0].name, "Imran");
   assert.deepEqual(await listMessages(db, 2, chat.id), []);
-  await assert.rejects(staffReply(db, 2, chat.id, "x"), /nahi mili/);
+  await assert.rejects(staffReply(db, 2, chat.id, "x"), /not found/);
 });

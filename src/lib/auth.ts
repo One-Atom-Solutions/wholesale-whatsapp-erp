@@ -1,3 +1,4 @@
+import { Problem } from "./i18n.ts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 
@@ -20,23 +21,23 @@ function passwordMatches(password: string, stored: string) {
 // Accepts 0300-1234567, 0300 1234567 or +92 300 1234567.
 export function phoneNumber(value: unknown) {
   const phone = String(value ?? "").replace(/[\s-]/g, "").replace(/^(\+92|0092)/, "0");
-  if (!/^03\d{9}$/.test(phone)) throw new Error("Mobile number aise likhein: 03XXXXXXXXX");
+  if (!/^03\d{9}$/.test(phone)) throw new Problem("Write the mobile number like this: 03XXXXXXXXX");
   return phone;
 }
 
 function checkPerson(name: string, password: string) {
-  if (!name.trim() || name.trim().length > 60) throw new Error("Naam likhein (60 harf tak).");
-  if (password.length < 8 || password.length > 100) throw new Error("Password kam az kam 8 harf ka rakhein.");
+  if (!name.trim() || name.trim().length > 60) throw new Problem("Enter a name (up to 60 characters).");
+  if (password.length < 8 || password.length > 100) throw new Problem("Use a password of at least 8 characters.");
 }
 
 const duplicatePhone = (e: unknown) =>
-  String(e).includes("users_phone") ? new Error("Is number ka account pehle se hai.") : e;
+  String(e).includes("users_phone") ? new Problem("This number already has an account.") : e;
 
 type Signup = { shop: string; name: string; phone: string; password: string };
 
 export async function registerShop(db: PGlite, input: Signup) {
   const shop = input.shop.trim();
-  if (!shop || shop.length > 80) throw new Error("Dukan ka naam likhein (80 harf tak).");
+  if (!shop || shop.length > 80) throw new Problem("Enter the shop name (up to 80 characters).");
   checkPerson(input.name, input.password);
   const phone = phoneNumber(input.phone);
   const base = shop.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "shop";
@@ -55,7 +56,7 @@ export async function registerShop(db: PGlite, input: Signup) {
 }
 
 export async function addStaff(db: PGlite, owner: User, input: { name: string; phone: string; password: string }) {
-  if (owner.role !== "owner") throw new Error("Sirf dukan ka malik ye kar sakta hai.");
+  if (owner.role !== "owner") throw new Problem("Only the shop owner can do this.");
   checkPerson(input.name, input.password);
   try {
     await db.query(
@@ -68,17 +69,17 @@ export async function addStaff(db: PGlite, owner: User, input: { name: string; p
 }
 
 export async function setStaffActive(db: PGlite, owner: User, id: number, active: boolean) {
-  if (owner.role !== "owner") throw new Error("Sirf dukan ka malik ye kar sakta hai.");
+  if (owner.role !== "owner") throw new Problem("Only the shop owner can do this.");
   const res = await db.query(
     `update users set active = $3 where id = $1 and tenant_id = $2 and role = 'staff' returning id`,
     [id, owner.tenant_id, active],
   );
-  if (res.rows.length === 0) throw new Error("Staff nahi mila.");
+  if (res.rows.length === 0) throw new Problem("Staff member not found.");
   if (!active) await db.query(`delete from sessions where user_id = $1`, [id]);
 }
 
 export async function checkLogin(db: PGlite, phoneInput: string, password: string) {
-  const wrong = new Error("Number ya password ghalat hai.");
+  const wrong = new Problem("Wrong number or password.");
   const phone = phoneNumber(phoneInput);
   const res = await db.query<{ id: number; password_hash: string; active: boolean; locked: boolean }>(
     `select id, password_hash, active, coalesce(locked_until > now(), false) as locked from users where phone = $1`,
@@ -89,7 +90,7 @@ export async function checkLogin(db: PGlite, phoneInput: string, password: strin
     hashPassword(password); // same work whether or not the number exists
     throw wrong;
   }
-  if (user.locked) throw new Error("Bohat ghalat koshishein. 15 minute baad try karein.");
+  if (user.locked) throw new Problem("Too many wrong tries. Try again in 15 minutes.");
   if (!passwordMatches(password, user.password_hash) || !user.active) {
     await db.query(
       `update users set

@@ -18,10 +18,10 @@ test("bills reduce stock, keep udhaar and stay inside the shop", async () => {
   const stocks = async () => (await listProducts(db, 1)).map((p) => p.stock);
 
   // one short item cancels the whole bill
-  await assert.rejects(createBill(db, me, { requestId: "a", customer: "", paid: null, lines: [{ productId: reg.id, qty: 2 }, { productId: pen.id, qty: 5 }] }), /Pen: sirf 1/);
+  await assert.rejects(createBill(db, me, { requestId: "a", customer: "", paid: null, lines: [{ productId: reg.id, qty: 2 }, { productId: pen.id, qty: 5 }] }), /Pen: only 1/);
   assert.deepEqual(await stocks(), [1, 10]);
-  await assert.rejects(createBill(db, me, { requestId: "b", customer: "", paid: 0, lines: [{ productId: reg.id, qty: 1 }] }), /naam/);
-  await assert.rejects(createBill(db, other, { requestId: "c", customer: "", paid: null, lines: [{ productId: reg.id, qty: 1 }] }), /nahi mila/);
+  await assert.rejects(createBill(db, me, { requestId: "b", customer: "", paid: 0, lines: [{ productId: reg.id, qty: 1 }] }), /customer name/);
+  await assert.rejects(createBill(db, other, { requestId: "c", customer: "", paid: null, lines: [{ productId: reg.id, qty: 1 }] }), /not found/);
   assert.deepEqual(await stocks(), [1, 10]);
 
   const input = { requestId: "d", customer: "Imran", paid: 200, lines: [{ productId: reg.id, qty: 2 }, { productId: reg.id, qty: 1 }] };
@@ -35,8 +35,8 @@ test("bills reduce stock, keep udhaar and stay inside the shop", async () => {
 
   const [owing] = await balances(db, 1);
   assert.equal(owing.balance, 340);
-  await assert.rejects(receivePayment(db, me, owing.id, 341), /zyada/);
-  await assert.rejects(receivePayment(db, other, owing.id, 10), /nahi mila/);
+  await assert.rejects(receivePayment(db, me, owing.id, 341), /more than/);
+  await assert.rejects(receivePayment(db, other, owing.id, 10), /not found/);
   await receivePayment(db, me, owing.id, 340);
   assert.deepEqual(await balances(db, 1), []);
   assert.deepEqual((await recentBills(db, 1)).today, { total: 540, count: 1 });
@@ -57,9 +57,9 @@ test("returns and cancel fix stock, udhaar, cash and today's sale", async () => 
   await receivePayment(db, me, (await balances(db, 1))[0].id, 4000); // owes 5000
 
   const back = (requestId, qty, who = me) => returnItems(db, who, { billId, requestId, lines: [{ itemId, qty }] });
-  await assert.rejects(back("x", 1, { ...me, role: "staff" }), /malik/);
-  await assert.rejects(back("x", 1, { id: 2, tenant_id: 2, role: "owner" }), /nahi mila/);
-  await assert.rejects(back("x", 91), /sirf 90/);
+  await assert.rejects(back("x", 1, { ...me, role: "staff" }), /shop owner/);
+  await assert.rejects(back("x", 1, { id: 2, tenant_id: 2, role: "owner" }), /not found/);
+  await assert.rejects(back("x", 91), /only 90/);
 
   await back("r1", 20);
   await back("r1", 20); // double submit
@@ -74,5 +74,5 @@ test("returns and cancel fix stock, udhaar, cash and today's sale", async () => 
   assert.equal(bill.udhaar_cut, 5000); // the 4000 already paid goes back as cash
   assert.ok(bill.cancelled_at);
   assert.deepEqual((await recentBills(db, 1)).today, { total: 0, count: 0 });
-  await assert.rejects(back("r2", 1), /pehle hi cancel/);
+  await assert.rejects(back("r2", 1), /already cancelled/);
 });

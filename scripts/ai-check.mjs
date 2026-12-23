@@ -5,7 +5,7 @@ import { aiConfig, answer } from "../src/lib/ai.ts";
 
 const config = aiConfig(process.env);
 if (!config) {
-  console.log("Key nahi mili. .env.local mein SENSENOVA_API_KEY=... likhein.");
+  console.log("No key found. Add SENSENOVA_API_KEY=... to .env.local");
   process.exit(1);
 }
 const db = new PGlite();
@@ -22,8 +22,8 @@ for (const text of process.argv.slice(2).length ? process.argv.slice(2) : ["A4 r
   try {
     await answer(db, 1, 1, config);
     const reply = await db.query("select body from messages where sender = 'ai' order by id desc limit 1");
-    console.log(`\nCustomer: ${text}\nAI (${((Date.now() - started) / 1000).toFixed(1)}s):\n${reply.rows[0]?.body ?? "(koi jawab nahi)"}`);
+    console.log(`\nCustomer: ${text}\nAI (${((Date.now() - started) / 1000).toFixed(1)}s):\n${reply.rows[0]?.body ?? "(no reply)"}`);
   } catch (e) {
-    console.log(`\nCustomer: ${text}\nMasla: ${e.message}`);
+    console.log(`\nCustomer: ${text}\nProblem: ${e.message}`);
   }
 }
