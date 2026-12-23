@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useT } from "@/components/Lang";
 import type { Product } from "@/lib/products";
 import { changePrice, changeStock, createProduct } from "./actions";
 
@@ -13,6 +14,7 @@ const Problem = ({ text }: { text?: string }) =>
 
 export function AddProduct() {
   const [state, action, pending] = useActionState(createProduct, {});
+  const t = useT();
   const input = (name: string, label: string, numeric = true) => (
     <label className="block text-sm text-slate-600">
       {label}
@@ -21,16 +23,16 @@ export function AddProduct() {
   );
   return (
     <details className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-      <summary className="cursor-pointer font-semibold text-(--brand)">+ Naya product</summary>
+      <summary className="cursor-pointer font-semibold text-(--brand)">{t("+ New product")}</summary>
       <form action={action} className="mt-3 grid grid-cols-2 gap-3">
-        <div className="col-span-2">{input("name", "Naam", false)}</div>
-        {input("price", "Sale price (Rs)")}
-        {input("cost", "Khareed price (Rs)")}
-        {input("stock", "Abhi stock")}
-        {input("low", "Kam stock kab samjhein")}
+        <div className="col-span-2">{input("name", t("Name"), false)}</div>
+        {input("price", t("Sale price (Rs)"))}
+        {input("cost", t("Purchase price (Rs)"))}
+        {input("stock", t("Current stock"))}
+        {input("low", t("Low stock warning at"))}
         <div className="col-span-2 space-y-2">
           <Problem text={state.error} />
-          <button disabled={pending} className={`${primary} w-full`}>{pending ? "Save ho raha hai..." : "Save karein"}</button>
+          <button disabled={pending} className={`${primary} w-full`}>{pending ? t("Saving...") : t("Save")}</button>
         </div>
       </form>
     </details>
@@ -40,21 +42,22 @@ export function AddProduct() {
 export function ProductActions({ product, isOwner }: { product: Product; isOwner: boolean }) {
   const [stock, stockAction, moving] = useActionState(changeStock, {});
   const [price, priceAction, saving] = useActionState(changePrice, {});
+  const t = useT();
   return (
     <div className="mt-3 space-y-2">
       <form action={stockAction} className="flex gap-2">
         <input type="hidden" name="id" value={product.id} />
-        <input name="qty" required inputMode="numeric" placeholder="Tadaad" aria-label={`${product.name} tadaad`} className={`${field} min-w-0 flex-1`} />
-        <button name="dir" value="in" disabled={moving} className={primary}>+ Aaya</button>
-        <button name="dir" value="out" disabled={moving} className={quiet}>− Nikla</button>
+        <input name="qty" required inputMode="numeric" placeholder={t("Quantity")} aria-label={t("{name} quantity", { name: product.name })} className={`${field} min-w-0 flex-1`} />
+        <button name="dir" value="in" disabled={moving} className={primary}>{t("+ In")}</button>
+        <button name="dir" value="out" disabled={moving} className={quiet}>{t("− Out")}</button>
       </form>
       <Problem text={stock.error} />
       {isOwner && <details>
-        <summary className="cursor-pointer text-sm text-(--brand)">Price badlein</summary>
+        <summary className="cursor-pointer text-sm text-(--brand)">{t("Change price")}</summary>
         <form action={priceAction} className="mt-2 flex gap-2">
           <input type="hidden" name="id" value={product.id} />
-          <input key={product.price} name="price" defaultValue={product.price} inputMode="numeric" aria-label={`${product.name} nayi price`} className={field} />
-          <button disabled={saving} className={quiet}>Save</button>
+          <input key={product.price} name="price" defaultValue={product.price} inputMode="numeric" aria-label={t("{name} new price", { name: product.name })} className={field} />
+          <button disabled={saving} className={quiet}>{t("Save")}</button>
         </form>
         <Problem text={price.error} />
       </details>}

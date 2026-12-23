@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createBill, receivePayment, returnItems, type Line } from "@/lib/billing";
 import { getDb } from "@/lib/db";
 import { attempt, type FormState } from "@/lib/form";
+import { Problem } from "@/lib/i18n";
 import { wholeNumber } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 
@@ -13,13 +14,13 @@ export async function saveBill(_: FormState, form: FormData) {
   let id = 0;
   const state = await attempt(form, async () => {
     const lines: unknown = JSON.parse(String(form.get("lines") ?? "[]"));
-    if (!Array.isArray(lines) || lines.length > 200) throw new Error("Bill theek nahi.");
+    if (!Array.isArray(lines) || lines.length > 200) throw new Problem("This bill is not valid.");
     const paid = String(form.get("paid") ?? "").trim();
     id = await createBill(await getDb(), user, {
       requestId: String(form.get("requestId") ?? "").slice(0, 60),
       customer: String(form.get("customer") ?? ""),
       lines: lines.map((l): Line => ({ productId: Number(l?.productId), qty: Number(l?.qty) })),
-      paid: paid === "" ? null : wholeNumber(paid, "Mili hui raqam"),
+      paid: paid === "" ? null : wholeNumber(paid, "Amount received"),
     });
   });
   if (!state.error) redirect(`/dashboard/bills/${id}`);
@@ -29,7 +30,7 @@ export async function saveBill(_: FormState, form: FormData) {
 export async function payKhata(_: FormState, form: FormData) {
   const user = await requireUser();
   const state = await attempt(form, async () =>
-    receivePayment(await getDb(), user, Number(form.get("id")), wholeNumber(form.get("amount"), "Raqam")),
+    receivePayment(await getDb(), user, Number(form.get("id")), wholeNumber(form.get("amount"), "Amount")),
   );
   if (!state.error) refresh();
   return state;
@@ -43,7 +44,7 @@ export async function giveBack(_: FormState, form: FormData) {
         ? ("all" as const)
         : [...form]
             .filter(([key, value]) => key.startsWith("item-") && String(value).trim() !== "")
-            .map(([key, value]) => ({ itemId: Number(key.slice(5)), qty: wholeNumber(value, "Tadaad") }));
+            .map(([key, value]) => ({ itemId: Number(key.slice(5)), qty: wholeNumber(value, "Quantity") }));
     await returnItems(await getDb(), user, {
       billId: Number(form.get("billId")),
       requestId: String(form.get("requestId") ?? "").slice(0, 60),

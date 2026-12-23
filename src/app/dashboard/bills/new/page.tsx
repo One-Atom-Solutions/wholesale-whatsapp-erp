@@ -26,7 +26,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ customer?: st
 
 export default function Page({ searchParams }: PageProps<"/dashboard/bills/new">) {
   return (
-    <PageShell title="Naya bill">
+    <PageShell title="New bill">
       <Content searchParams={searchParams} />
     </PageShell>
   );

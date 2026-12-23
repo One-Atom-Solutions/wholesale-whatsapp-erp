@@ -2,6 +2,8 @@
 
 import { inbox, listMessages, markRead, staffReply } from "@/lib/chat";
 import { getDb } from "@/lib/db";
+import { problemText } from "@/lib/i18n";
+import { currentLang } from "@/lib/lang";
 import { requireUser } from "@/lib/session";
 
 export async function loadInbox(open: number | null) {
@@ -21,6 +23,6 @@ export async function reply(conversation: number, text: string) {
     return {};
   } catch (e) {
     console.error(e);
-    return { error: e instanceof Error ? e.message : "Message nahi gaya." };
+    return { error: problemText(await currentLang(), e, "The message was not sent.") };
   }
 }
