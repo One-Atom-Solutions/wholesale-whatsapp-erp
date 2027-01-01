@@ -2,6 +2,7 @@
 // The AI only drafts: prices and totals come from the database, and staff make the bill.
 import type { PGlite } from "@electric-sql/pglite";
 import { translate, type Lang } from "./i18n.ts";
+import { limitsOf } from "./plans.ts";
 
 export type AiConfig = { baseUrl: string; apiKey: string; model: string; effort: string };
 
@@ -16,7 +17,7 @@ export function aiConfig(env: Record<string, string | undefined>): AiConfig | nu
   };
 }
 
-const DAILY_LIMIT = 500; // per shop, until plans and quotas exist
+const RECEIVED = "We have your message. The shop will reply soon.";
 const STAFF_PAUSE = "30 minutes";
 const HANDOVER = "Alright, someone from the shop will reply to you shortly.";
 const replyIn: Record<Lang, string> = { en: "English", roman: "Roman Urdu (Urdu written in English letters)", ur: "Urdu script" };
@@ -91,21 +92,14 @@ const lastCustomerMessage = async (db: PGlite, conversation: number) =>
 
 // Answers the newest customer message. Does nothing when a person should be replying.
 export async function answer(db: PGlite, tenant: number, conversation: number, config: AiConfig, fetcher: typeof fetch = fetch, lang: Lang = "en") {
-  const open = await db.query<{ shop: string }>(
-    `select t.name as shop from conversations c join tenants t on t.id = c.tenant_id
-     where c.id = $1 and c.tenant_id = $2 and not c.needs_staff
+  const open = await db.query<{ shop: string; plan: string; custom_replies: number; ai_used: number; expired: boolean }>(
+    `select t.name as shop, t.plan, t.custom_replies, t.ai_used, t.period_end <= now() as expired from conversations c join tenants t on t.id = c.tenant_id
+     where c.id = $1 and c.tenant_id = $2 and t.active and not c.needs_staff
        and not exists (select 1 from messages m where m.conversation_id = c.id and m.sender = 'staff'
                        and m.created_at > now() - $3::interval)`,
     [conversation, tenant, STAFF_PAUSE],
   );
   if (!open.rows[0]) return;
-
-  const used = await db.query<{ n: number }>(
-    `select count(*)::int as n from messages m join conversations c on c.id = m.conversation_id
-     where c.tenant_id = $1 and m.sender = 'ai' and m.created_at > now() - interval '1 day'`,
-    [tenant],
-  );
-  if (used.rows[0].n >= DAILY_LIMIT) return;
 
   const history = (
     await db.query<{ id: number; sender: string; body: string }>(
@@ -126,6 +120,14 @@ export async function answer(db: PGlite, tenant: number, conversation: number, c
     await db.query(`update conversations set last_at = now() where id = $1`, [conversation]);
     return true;
   };
+
+  // Plan used up or expired: one fixed reply that costs nothing, then staff take over.
+  const { plan, custom_replies, ai_used, expired } = open.rows[0];
+  if (expired || ai_used >= limitsOf(plan, custom_replies).replies) {
+    if (await save(translate(lang, RECEIVED))) await handOver();
+    return;
+  }
+  const count = () => db.query(`update tenants set ai_used = ai_used + 1 where id = $1`, [tenant]);
 
   try {
     const response = await fetcher(`${config.baseUrl}/chat/completions`, {
@@ -159,13 +161,19 @@ ${list || "(the list is empty)"}`,
 
     if (call?.name === "draft_order") {
       const order = orderText(lang, JSON.parse(call.arguments).items ?? [], products);
-      if ((await save(order.body)) && order.needsStaff) await handOver();
+      if (await save(order.body)) {
+        await count();
+        if (order.needsStaff) await handOver();
+      }
     } else if (call?.name === "ask_staff") {
-      if (await save(translate(lang, HANDOVER))) await handOver();
+      if (await save(translate(lang, HANDOVER))) {
+        await count();
+        await handOver();
+      }
     } else {
       const body = String(message?.content ?? "").trim().slice(0, 1500);
       if (!body) throw new Error("The AI returned an empty reply");
-      await save(body);
+      if (await save(body)) await count();
     }
   } catch (e) {
     await handOver(); // a person must see it when the AI fails

@@ -129,6 +129,25 @@ create table if not exists link_tokens (
   created_at timestamptz not null default now()
 );
 alter table conversations add column if not exists needs_staff boolean not null default false;
+alter table tenants add column if not exists active boolean not null default true;
+alter table tenants add column if not exists plan text not null default 'trial';
+alter table tenants add column if not exists custom_replies int not null default 0;
+alter table tenants add column if not exists ai_used int not null default 0;
+alter table tenants add column if not exists period_end timestamptz not null default (now() + interval '14 days');
+create table if not exists payments (
+  id serial primary key,
+  tenant_id int not null references tenants(id),
+  request_id text not null,
+  amount int not null check (amount > 0),
+  method text not null,
+  reference text not null default '',
+  plan text not null,
+  replies int not null,
+  created_at timestamptz not null default now(),
+  unique (tenant_id, request_id)
+);
+create table if not exists admin_sessions (token_hash text primary key, expires_at timestamptz not null);
+create table if not exists admin_lock (id int primary key, failed int not null default 0, locked_until timestamptz);
 -- earlier builds inserted shop 1 by hand; keep the id counter ahead of it
 select setval(pg_get_serial_sequence('tenants', 'id'), coalesce((select max(id) from tenants), 0) + 1, false);
 `;

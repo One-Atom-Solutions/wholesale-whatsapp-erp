@@ -1,4 +1,5 @@
 import { Problem } from "./i18n.ts";
+import { limitsOf } from "./plans.ts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 
@@ -16,6 +17,17 @@ export function hashPassword(password: string) {
 function passwordMatches(password: string, stored: string) {
   const [salt, hash] = stored.split(":");
   return timingSafeEqual(scryptSync(password, salt, 32), Buffer.from(hash, "hex"));
+}
+
+// The owner counts as a user too.
+async function checkSeats(db: PGlite, tenant: number) {
+  const res = await db.query<{ plan: string; custom_replies: number; users: number }>(
+    `select plan, custom_replies, (select count(*) from users where tenant_id = t.id and active)::int as users from tenants t where id = $1`,
+    [tenant],
+  );
+  const { plan, custom_replies, users } = res.rows[0];
+  const n = limitsOf(plan, custom_replies).users;
+  if (users >= n) throw new Problem("Your plan allows {n} users.", { n });
 }
 
 // Accepts 0300-1234567, 0300 1234567 or +92 300 1234567.
@@ -58,6 +70,7 @@ export async function registerShop(db: PGlite, input: Signup) {
 export async function addStaff(db: PGlite, owner: User, input: { name: string; phone: string; password: string }) {
   if (owner.role !== "owner") throw new Problem("Only the shop owner can do this.");
   checkPerson(input.name, input.password);
+  await checkSeats(db, owner.tenant_id);
   try {
     await db.query(
       `insert into users (tenant_id, name, phone, password_hash, role) values ($1, $2, $3, $4, 'staff')`,
@@ -70,6 +83,7 @@ export async function addStaff(db: PGlite, owner: User, input: { name: string; p
 
 export async function setStaffActive(db: PGlite, owner: User, id: number, active: boolean) {
   if (owner.role !== "owner") throw new Problem("Only the shop owner can do this.");
+  if (active) await checkSeats(db, owner.tenant_id);
   const res = await db.query(
     `update users set active = $3 where id = $1 and tenant_id = $2 and role = 'staff' returning id`,
     [id, owner.tenant_id, active],
@@ -82,7 +96,8 @@ export async function checkLogin(db: PGlite, phoneInput: string, password: strin
   const wrong = new Problem("Wrong number or password.");
   const phone = phoneNumber(phoneInput);
   const res = await db.query<{ id: number; password_hash: string; active: boolean; locked: boolean }>(
-    `select id, password_hash, active, coalesce(locked_until > now(), false) as locked from users where phone = $1`,
+    `select u.id, u.password_hash, u.active and t.active as active, coalesce(u.locked_until > now(), false) as locked
+     from users u join tenants t on t.id = u.tenant_id where u.phone = $1`,
     [phone],
   );
   const user = res.rows[0];
@@ -118,7 +133,7 @@ export async function userFromToken(db: PGlite, token: string) {
   const res = await db.query<User>(
     `select u.id, u.tenant_id, u.name, u.role, t.name as shop, t.slug
      from sessions s join users u on u.id = s.user_id join tenants t on t.id = u.tenant_id
-     where s.token_hash = $1 and s.expires_at > now() and u.active`,
+     where s.token_hash = $1 and s.expires_at > now() and u.active and t.active`,
     [sha(token)],
   );
   return res.rows[0] ?? null;
