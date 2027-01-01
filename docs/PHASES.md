@@ -17,7 +17,7 @@ Before finishing phase 5, collect real order slips and voice notes.
 ## Phase 2
 - Done: embedded Postgres (`.data/`), products, stock in and out, price change.
 - Done: shop signup, login, sessions, owner and staff roles.
-- Left: password reset, super admin (signup is open to anyone for now).
+- Left: self-service password reset (the super admin can set an owner's password).
 - Before going live: move from PGlite to a Postgres server.
 
 ## Phase 3
@@ -35,3 +35,9 @@ Before finishing phase 5, collect real order slips and voice notes.
 - Done: text replies on portal chat, order drafts with database prices, handover to staff.
 - Tried with the real SenseNova API (`npm run ai-check`).
 - Left: voice, slip photos, quotas.
+
+## Phase 6
+- Done: super admin (create, switch off, payments, owner password), plans with AI reply and user limits, usage on the shop dashboard.
+- Public signup is removed; only the super admin creates shops.
+- Assumption to confirm: a new shop gets a 14-day trial with 100 AI replies and 2 users.
+- Left: 75/90/100% notifications, branch limit (branches are not built), online payments.

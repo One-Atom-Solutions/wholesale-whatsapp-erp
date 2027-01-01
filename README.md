@@ -16,14 +16,16 @@ WhatsApp is only the front door: conversations, orders and accounts live in the 
 - **Products:** price, stock in and out, low-stock warning.
 - **Billing:** bills, udhaar (credit) khata, returns, cancellation, today's sale, 80mm printing.
 - **AI (optional):** answers portal chat, drafts order lists with database prices, hands over to staff.
+- **Super admin** (`/admin`): create shops, switch them off, record payments, reset an owner's password.
+- **Plans:** Trial (100 AI replies, 14 days), Starter, Growth, Pro and Custom, with AI reply and user limits.
 - **WhatsApp:** a linked device (Baileys) copies messages into the portal. When a customer asks, it sends
   them a one-time link to their chat. It sends nothing else.
 
 ## Not done yet
 
 - Photos, files and voice in chat; AI for voice and slip photos; AI replies on WhatsApp.
-- Plans, payments and super admin.
-- Password reset, discounts, branches, website widget.
+- Online payments (payments are recorded by hand), usage notifications, branches.
+- Self-service password reset, discounts, branches, website widget.
 - WhatsApp has not been tried with a real number yet.
 
 Details: [docs/PHASES.md](docs/PHASES.md) · UI rules: [docs/UI_UX.md](docs/UI_UX.md)
@@ -57,7 +59,8 @@ npm run dev
 
 ## First use
 
-1. Register a **New shop**. You become its owner.
+1. Set `ADMIN_PASSWORD` (10 characters or more) in `.env.local`, restart, open `/admin` and create a shop.
+   Then sign in as its owner.
 2. Add items, prices and stock under **Products**.
 3. Create a **New bill**. Udhaar needs a customer name.
 4. Open **Customer chat link** from the inbox and send a message as a customer.
@@ -103,7 +106,8 @@ Chat links are built from `PORTAL_URL`. A `localhost` link only opens on this co
 
 ```
 src/app/c/[shop]     customer chat
-src/app/dashboard    inbox, products, bills, khata, staff
+src/app/dashboard    dashboard, inbox, products, bills, khata, staff, settings
+src/app/admin        super admin
 src/lib              database, accounts, billing, chat, AI, languages
 whatsapp/worker.mjs  WhatsApp worker
 tests                tests
@@ -117,7 +121,7 @@ All screen text is in `src/lib/i18n.ts`: the English sentence is the key, follow
 
 ## Before going live
 
-- Only a super admin should be able to create shops (signup is open to anyone now).
+- A long, unique `ADMIN_PASSWORD`.
 - Move from PGlite to a Postgres server, with backups.
 - HTTPS and a domain.
 - Password reset and stronger rate limits.
