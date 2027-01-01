@@ -2,6 +2,7 @@
 // The AI only drafts: prices and totals come from the database, and staff make the bill.
 import type { PGlite } from "@electric-sql/pglite";
 import { translate, type Lang } from "./i18n.ts";
+import { draftOrder, type OrderItem } from "./orders.ts";
 import { limitsOf } from "./plans.ts";
 
 export type AiConfig = { baseUrl: string; apiKey: string; model: string; effort: string };
@@ -67,6 +68,7 @@ const money = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
 function orderText(lang: Lang, lines: OrderLine[], products: Product[]) {
   const found: string[] = [];
+  const items: OrderItem[] = [];
   const unsure: string[] = [];
   let total = 0;
   for (const line of lines.slice(0, 50)) {
@@ -78,19 +80,20 @@ function orderText(lang: Lang, lines: OrderLine[], products: Product[]) {
     else {
       found.push(`• ${p.name}: ${qty} × ${money(p.price)} = ${money(qty * p.price)}`);
       total += qty * p.price;
+      items.push({ name: p.name, qty, price: p.price });
     }
   }
   const parts = [];
   if (found.length) parts.push(`${translate(lang, "Your order:")}\n${found.join("\n")}\n${translate(lang, "Total")}: ${money(total)}`);
   if (unsure.length) parts.push(translate(lang, "The shop will check these: {items}", { items: unsure.join(", ") }));
   else if (found.length) parts.push(translate(lang, 'Is this right? Type "yes" to confirm.'));
-  return { body: parts.join("\n\n") || translate(lang, HANDOVER), needsStaff: unsure.length > 0 || found.length === 0 };
+  return { items, body: parts.join("\n\n") || translate(lang, HANDOVER), needsStaff: unsure.length > 0 || found.length === 0 };
 }
 
 const lastCustomerMessage = async (db: PGlite, conversation: number) =>
   (await db.query<{ id: number }>(`select coalesce(max(id), 0)::int as id from messages where conversation_id = $1 and sender <> 'ai'`, [conversation])).rows[0].id;
 
-// Answers the newest customer message. Does nothing when a person should be replying.
+// Answers the newest customer message and returns the reply. Does nothing when a person should be replying.
 export async function answer(db: PGlite, tenant: number, conversation: number, config: AiConfig, fetcher: typeof fetch = fetch, lang: Lang = "en") {
   const open = await db.query<{ shop: string; plan: string; custom_replies: number; ai_used: number; expired: boolean }>(
     `select t.name as shop, t.plan, t.custom_replies, t.ai_used, t.period_end <= now() as expired from conversations c join tenants t on t.id = c.tenant_id
@@ -113,11 +116,13 @@ export async function answer(db: PGlite, tenant: number, conversation: number, c
   const products = (await db.query<Product>(`select name, price, stock from products where tenant_id = $1 order by name limit 200`, [tenant])).rows;
   const list = products.map((p) => `${p.name} | ${money(p.price)}${p.stock === 0 ? " | out of stock" : ""}`).join("\n");
 
+  let sent: string | undefined;
   const handOver = () => db.query(`update conversations set needs_staff = true where id = $1`, [conversation]);
   const save = async (body: string) => {
     if ((await lastCustomerMessage(db, conversation)) !== answering) return false; // something newer arrived
     await db.query(`insert into messages (conversation_id, sender, channel, body) values ($1, 'ai', 'portal', $2)`, [conversation, body]);
     await db.query(`update conversations set last_at = now() where id = $1`, [conversation]);
+    sent = body;
     return true;
   };
 
@@ -125,7 +130,7 @@ export async function answer(db: PGlite, tenant: number, conversation: number, c
   const { plan, custom_replies, ai_used, expired } = open.rows[0];
   if (expired || ai_used >= limitsOf(plan, custom_replies).replies) {
     if (await save(translate(lang, RECEIVED))) await handOver();
-    return;
+    return sent;
   }
   const count = () => db.query(`update tenants set ai_used = ai_used + 1 where id = $1`, [tenant]);
 
@@ -163,6 +168,7 @@ ${list || "(the list is empty)"}`,
       const order = orderText(lang, JSON.parse(call.arguments).items ?? [], products);
       if (await save(order.body)) {
         await count();
+        await draftOrder(db, tenant, conversation, order.items);
         if (order.needsStaff) await handOver();
       }
     } else if (call?.name === "ask_staff") {
@@ -175,6 +181,7 @@ ${list || "(the list is empty)"}`,
       if (!body) throw new Error("The AI returned an empty reply");
       if (await save(body)) await count();
     }
+    return sent;
   } catch (e) {
     await handOver(); // a person must see it when the AI fails
     throw e;

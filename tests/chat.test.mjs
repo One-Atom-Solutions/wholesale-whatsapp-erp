@@ -14,7 +14,7 @@ test("portal chat, WhatsApp copy and one-time link", async () => {
   assert.equal(await visitorChat(db, 2, visitor), null); // other shop cannot see it
 
   const msg = { waId: "923000000001@s.whatsapp.net", phone: "03000000001", name: "Imran", text: "salam", id: "m1", fromMe: false };
-  assert.deepEqual(await receiveWhatsApp(db, 1, msg), {});
+  assert.equal((await receiveWhatsApp(db, 1, msg)).linkToken, undefined);
   await receiveWhatsApp(db, 1, msg); // redelivery
   await receiveWhatsApp(db, 1, { ...msg, id: "m2", fromMe: true, name: "Shop", text: "ji farmayein" });
 

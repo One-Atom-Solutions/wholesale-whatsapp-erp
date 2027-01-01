@@ -148,6 +148,22 @@ create table if not exists payments (
 );
 create table if not exists admin_sessions (token_hash text primary key, expires_at timestamptz not null);
 create table if not exists admin_lock (id int primary key, failed int not null default 0, locked_until timestamptz);
+create table if not exists orders (
+  id serial primary key,
+  tenant_id int not null references tenants(id),
+  conversation_id int references conversations(id) on delete set null,
+  status text not null default 'new',
+  items jsonb not null,
+  total int not null,
+  bill_id int references bills(id),
+  created_at timestamptz not null default now()
+);
+create table if not exists wa_accounts (
+  tenant_id int primary key references tenants(id),
+  phone_number_id text not null unique,
+  token text not null,
+  created_at timestamptz not null default now()
+);
 -- earlier builds inserted shop 1 by hand; keep the id counter ahead of it
 select setval(pg_get_serial_sequence('tenants', 'id'), coalesce((select max(id) from tenants), 0) + 1, false);
 `;

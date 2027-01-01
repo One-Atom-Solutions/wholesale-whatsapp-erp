@@ -100,7 +100,7 @@ export const markRead = (db: PGlite, tenant: number, conversation: number) =>
   db.query(`update conversations set unread = 0 where id = $1 and tenant_id = $2`, [conversation, tenant]);
 
 // A message seen by the WhatsApp worker. Returns a one-time token when the customer asked for their link.
-export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): Promise<{ linkToken?: string; lang?: Lang }> {
+export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): Promise<{ conversation?: number; linkToken?: string; lang?: Lang }> {
   const text = m.text.trim().slice(0, 2000);
   // Never store a sign-in link in chat history.
   if (!text || !m.waId || !m.id || text.includes("/open?k=")) return {};
@@ -129,15 +129,16 @@ export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): 
     await addMessage(tx, chat.rows[0].id, m.fromMe ? "staff" : "customer", "whatsapp", text, m.id);
 
     const lang = askedIn(text);
-    if (m.fromMe || !lang) return {};
+    const conversation = chat.rows[0].id;
+    if (m.fromMe || !lang) return { conversation };
     const recent = await tx.query<{ n: number }>(
       `select count(*)::int as n from link_tokens where contact_id = $1 and created_at > now() - interval '10 minutes'`,
       [contact],
     );
-    if (recent.rows[0].n >= 3) return {};
+    if (recent.rows[0].n >= 3) return { conversation };
     const linkToken = newToken();
     await tx.query(`insert into link_tokens (token_hash, contact_id, expires_at) values ($1, $2, now() + interval '10 minutes')`, [sha(linkToken), contact]);
-    return { linkToken, lang };
+    return { conversation, linkToken, lang };
   });
 }
 

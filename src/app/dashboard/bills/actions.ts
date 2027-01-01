@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { createBill, receivePayment, returnItems, type Line } from "@/lib/billing";
 import { getDb } from "@/lib/db";
+import { attachBill } from "@/lib/orders";
 import { attempt, type FormState } from "@/lib/form";
 import { Problem } from "@/lib/i18n";
 import { wholeNumber } from "@/lib/products";
@@ -22,6 +23,8 @@ export async function saveBill(_: FormState, form: FormData) {
       lines: lines.map((l): Line => ({ productId: Number(l?.productId), qty: Number(l?.qty) })),
       paid: paid === "" ? null : wholeNumber(paid, "Amount received"),
     });
+    const order = Number(form.get("orderId"));
+    if (order) await attachBill(await getDb(), user.tenant_id, order, id);
   });
   if (!state.error) redirect(`/dashboard/bills/${id}`);
   return state;

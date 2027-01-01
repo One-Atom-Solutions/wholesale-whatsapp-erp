@@ -3,6 +3,7 @@
 import { inbox, listMessages, markRead, staffReply } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { problemText } from "@/lib/i18n";
+import { deliver } from "@/lib/meta";
 import { currentLang } from "@/lib/lang";
 import { requireUser } from "@/lib/session";
 
@@ -19,7 +20,14 @@ export async function loadInbox(open: number | null) {
 export async function reply(conversation: number, text: string) {
   const user = await requireUser();
   try {
-    await staffReply(await getDb(), user.tenant_id, conversation, String(text));
+    const db = await getDb();
+    await staffReply(db, user.tenant_id, conversation, String(text));
+    try {
+      await deliver(db, user.tenant_id, conversation, String(text).trim(), process.env.APP_KEY);
+    } catch (e) {
+      // The reply is already saved, so the box is cleared and the reason shown.
+      return { warning: problemText(await currentLang(), e, "The message was not sent.") };
+    }
     return {};
   } catch (e) {
     console.error(e);
