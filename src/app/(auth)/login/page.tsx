@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { AccountForm } from "@/components/AccountForm";
 import { getT } from "@/lib/lang";
 import { login } from "../actions";
@@ -16,7 +15,7 @@ export default async function Page() {
           { name: "password", label: t("Password"), type: "password" },
         ]}
       />
-      <Link href="/signup" className="text-center text-emerald-800 underline">{t("Register a new shop")}</Link>
+      <p className="text-center text-sm text-slate-500">{t("To open a new shop, contact us.")}</p>
     </>
   );
 }

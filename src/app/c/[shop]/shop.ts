@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 export async function findShop(slug: string) {
   const db = await getDb();
   const res = await db.query<{ id: number; name: string; whatsapp: string | null }>(
-    "select id, name, whatsapp from tenants where slug = $1",
+    "select id, name, whatsapp from tenants where slug = $1 and active",
     [slug],
   );
   return res.rows[0] ?? null;

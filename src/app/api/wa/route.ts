@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!allowed(request)) return new Response("Unauthorized", { status: 401 });
   const body = await request.json().catch(() => null);
   const db = await getDb();
-  const shop = await db.query<{ id: number }>("select id from tenants where slug = $1", [String(body?.shop ?? "")]);
+  const shop = await db.query<{ id: number }>("select id from tenants where slug = $1 and active", [String(body?.shop ?? "")]);
   if (!shop.rows[0]) return new Response("Unknown shop", { status: 404 });
   const tenant = shop.rows[0].id;
 
