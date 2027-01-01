@@ -1,4 +1,6 @@
+import { Avatar } from "@/components/Icon";
 import { PageShell } from "@/components/PageShell";
+import { Stat } from "@/components/Stat";
 import { balances } from "@/lib/billing";
 import { getDb } from "@/lib/db";
 import { rs } from "@/lib/format";
@@ -12,27 +14,30 @@ async function List() {
   const people = await balances(await getDb(), user.tenant_id);
   return (
     <>
-      <p className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-        {t("Total udhaar:")} <b>{rs(people.reduce((sum, p) => sum + p.balance, 0))}</b>
-      </p>
-      {people.length === 0 && <p className="p-6 text-center text-slate-500">{t("No one owes anything.")}</p>}
-      <ul className="space-y-2">
-        {people.map((p) => (
-          <li key={p.id} className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-            <div className="flex justify-between gap-3 font-medium">
-              <span>{p.name}</span><span className="tabular-nums text-amber-800">{rs(p.balance)}</span>
-            </div>
-            <PayForm id={p.id} name={p.name} />
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Stat icon="book" tone="bg-amber-50 text-amber-700" label={t("Total udhaar")} value={rs(people.reduce((sum, p) => sum + p.balance, 0))} />
+        <Stat icon="people" tone="bg-sky-50 text-sky-700" label={t("Customers")} value={String(people.length)} />
+      </div>
+      {people.length === 0 && <p className="card p-8 text-center text-slate-500">{t("No one owes anything.")}</p>}
+      {people.length > 0 && (
+        <ul className="card divide-y divide-slate-100">
+          {people.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <Avatar name={p.name} className="size-9! text-sm" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
+              <bdi dir="ltr" className="font-semibold text-amber-800 tabular-nums">{rs(p.balance)}</bdi>
+              <div className="w-full md:w-80"><PayForm id={p.id} name={p.name} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
 
 export default function Page() {
   return (
-    <PageShell title="Udhaar khata">
+    <PageShell title="Udhaar khata" wide>
       <List />
     </PageShell>
   );

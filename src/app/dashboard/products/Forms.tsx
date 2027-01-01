@@ -5,9 +5,9 @@ import { useT } from "@/components/Lang";
 import type { Product } from "@/lib/products";
 import { changePrice, changeStock, createProduct } from "./actions";
 
-const field = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-(--brand)";
-const primary = "min-h-11 rounded-lg bg-(--brand) px-4 font-semibold text-white disabled:opacity-40";
-const quiet = "min-h-11 rounded-lg px-4 ring-1 ring-slate-300 disabled:opacity-40";
+const field = "field";
+const primary = "btn-primary";
+const quiet = "btn";
 
 const Problem = ({ text }: { text?: string }) =>
   text ? <p role="alert" className="text-sm text-red-700">{text}</p> : null;
@@ -22,7 +22,7 @@ export function AddProduct() {
     </label>
   );
   return (
-    <details className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+    <details className="card p-4">
       <summary className="cursor-pointer font-semibold text-(--brand)">{t("+ New product")}</summary>
       <form action={action} className="mt-3 grid grid-cols-2 gap-3">
         <div className="col-span-2">{input("name", t("Name"), false)}</div>
@@ -44,7 +44,7 @@ export function ProductActions({ product, isOwner }: { product: Product; isOwner
   const [price, priceAction, saving] = useActionState(changePrice, {});
   const t = useT();
   return (
-    <div className="mt-3 space-y-2">
+    <div className="space-y-1">
       <form action={stockAction} className="flex gap-2">
         <input type="hidden" name="id" value={product.id} />
         <input name="qty" required inputMode="numeric" placeholder={t("Quantity")} aria-label={t("{name} quantity", { name: product.name })} className={`${field} min-w-0 flex-1`} />

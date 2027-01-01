@@ -19,7 +19,7 @@ async function Receipt({ params }: { params: Promise<{ id: string }> }) {
   );
   return (
     <>
-      <article className="receipt mx-auto max-w-xs space-y-2 bg-white p-4 text-sm ring-1 ring-slate-200 print:ring-0">
+      <article className="receipt card mx-auto max-w-xs space-y-2 p-4 text-sm print:border-0">
         <h2 className="text-center text-base font-bold">{user.shop}</h2>
         <p className="text-center">{t("Bill")} #{bill.number} · <bdi dir="ltr">{dateTime(bill.created_at)}</bdi></p>
         {bill.cancelled_at && <p className="border-2 border-red-700 py-1 text-center font-bold text-red-700">{t("Cancelled")}</p>}

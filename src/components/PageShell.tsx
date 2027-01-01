@@ -1,18 +1,21 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import type { Key } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
 
-// Title bar and content area of a dashboard page. The menu comes from dashboard/layout.tsx.
-export async function PageShell({ title, children }: { title: Key; children: React.ReactNode }) {
+// Title and content area of a dashboard page. The menu comes from dashboard/layout.tsx.
+export async function PageShell({ title, subtitle, wide, action, children }: { title: Key; subtitle?: Key; wide?: boolean; action?: { href: string; label: Key }; children: React.ReactNode }) {
   const t = await getT();
   return (
-    <>
-      <header className="border-b border-black/10 bg-(--head) px-4 py-3 text-(--head-text) print:hidden">
-        <h1 className="font-semibold">{t(title)}</h1>
+    <main className={`space-y-4 p-4 md:px-6 md:py-5 print:p-0 ${wide ? "" : "max-w-5xl"}`}>
+      <header className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{t(title)}</h1>
+          {subtitle && <p className="text-sm text-slate-500">{t(subtitle)}</p>}
+        </div>
+        {action && <Link href={action.href} className="btn-primary">{t(action.label)}</Link>}
       </header>
-      <main className="mx-auto max-w-3xl space-y-3 p-3">
-        <Suspense fallback={<p className="p-6 text-center text-slate-500">{t("Loading...")}</p>}>{children}</Suspense>
-      </main>
-    </>
+      <Suspense fallback={<p className="p-6 text-center text-slate-500">{t("Loading...")}</p>}>{children}</Suspense>
+    </main>
   );
 }

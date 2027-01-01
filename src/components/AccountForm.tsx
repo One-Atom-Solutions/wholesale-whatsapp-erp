@@ -24,12 +24,12 @@ export function AccountForm({ action, fields, button }: {
             required
             defaultValue={state.values?.[f.name]}
             placeholder={f.hint}
-            className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900"
+            className="field mt-1 text-slate-900"
           />
         </label>
       ))}
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      <button disabled={pending} className="min-h-11 w-full rounded-lg bg-emerald-700 font-semibold text-white disabled:opacity-40">
+      <button disabled={pending} className="min-h-11 w-full rounded-lg bg-(--brand,#047857) font-semibold text-white disabled:opacity-40">
         {pending ? t("Please wait...") : button}
       </button>
     </form>

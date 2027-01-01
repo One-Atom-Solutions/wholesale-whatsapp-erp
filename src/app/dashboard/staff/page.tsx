@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
+import { Avatar } from "@/components/Icon";
 import { PageShell } from "@/components/PageShell";
 import { getDb } from "@/lib/db";
 import { getT } from "@/lib/lang";
@@ -16,24 +17,26 @@ async function Staff() {
     [user.tenant_id],
   );
   return (
-    <>
-      {rows.length === 0 && <p className="text-center text-slate-500">{t("No staff yet.")}</p>}
-      <ul className="space-y-2">
+    <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="card divide-y divide-slate-100">
+        {rows.length === 0 && <p className="p-8 text-center text-slate-500">{t("No staff yet.")}</p>}
         {rows.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200">
+          <div key={s.id} className="flex items-center gap-3 px-4 py-3">
+            <Avatar name={s.name} className="size-9! text-sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{s.name}</span>
-              <span className="text-sm text-slate-500"><bdi dir="ltr">{s.phone}</bdi> · {s.active ? t("Active") : t("Off")}</span>
+              <span className="block truncate text-sm font-medium">{s.name}</span>
+              <bdi dir="ltr" className="text-xs text-slate-500">{s.phone}</bdi>
             </span>
+            <span className={`badge ${s.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{s.active ? t("Active") : t("Off")}</span>
             <form action={toggleStaff}>
               <input type="hidden" name="id" value={s.id} />
               <input type="hidden" name="active" value={s.active ? "no" : "yes"} />
-              <button className="min-h-11 rounded-lg px-4 ring-1 ring-slate-300">{s.active ? t("Turn off") : t("Turn on")}</button>
+              <button className="btn">{s.active ? t("Turn off") : t("Turn on")}</button>
             </form>
-          </li>
+          </div>
         ))}
-      </ul>
-      <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+      </div>
+      <section className="card p-4">
         <h2 className="mb-3 font-semibold">{t("New staff member")}</h2>
         <AccountForm
           action={createStaff}
@@ -45,13 +48,13 @@ async function Staff() {
           ]}
         />
       </section>
-    </>
+    </div>
   );
 }
 
 export default function Page() {
   return (
-    <PageShell title="Staff">
+    <PageShell title="Staff" wide>
       <Staff />
     </PageShell>
   );

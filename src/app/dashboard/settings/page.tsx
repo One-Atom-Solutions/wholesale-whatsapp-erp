@@ -9,7 +9,7 @@ async function Content() {
 
 export default function Page() {
   return (
-    <PageShell title="Settings">
+    <PageShell title="Settings" wide>
       <Content />
     </PageShell>
   );

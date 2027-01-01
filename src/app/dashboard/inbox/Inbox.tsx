@@ -67,7 +67,8 @@ export function Inbox() {
     setError("");
     try {
       const result = await reply(active, text);
-      if (result.error) return setError(result.error), false;
+      if ("error" in result && result.error) return setError(result.error), false;
+      if ("warning" in result && result.warning) setError(result.warning);
       setData({ ...(await loadInbox(active)), open: active });
       return true;
     } catch {
@@ -88,7 +89,7 @@ export function Inbox() {
             <Icon name="search" className="size-5" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search chats")} aria-label={t("Search chats")} className="min-h-10 min-w-0 flex-1 bg-transparent text-slate-900 outline-none" />
           </label>
-          <div className="flex gap-2 overflow-x-auto whitespace-nowrap">
+          <div className="flex flex-wrap gap-2 whitespace-nowrap">
             {filters.map((f) => (
               <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id} className="rounded-full bg-[#f0f2f5] px-3 py-1.5 text-sm text-slate-600 aria-pressed:bg-(--mine) aria-pressed:font-medium aria-pressed:text-slate-900">
                 {t(f.name)}

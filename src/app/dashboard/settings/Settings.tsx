@@ -7,8 +7,8 @@ import { LanguageSelect, useT } from "@/components/Lang";
 import { useLogo } from "@/lib/logo";
 import { themes, useTheme } from "@/lib/theme";
 
-const card = "space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200";
-const button = "min-h-11 rounded-lg px-4 ring-1 ring-slate-300 hover:bg-slate-50";
+const card = "card space-y-3 p-4";
+const button = "btn";
 
 export function Settings({ shopName, slug }: { shopName: string; slug: string }) {
   const t = useT();
@@ -18,7 +18,7 @@ export function Settings({ shopName, slug }: { shopName: string; slug: string })
   const [copied, setCopied] = useState(false);
 
   return (
-    <>
+    <div className="grid items-start gap-4 md:grid-cols-2">
       <section className={card}>
         <h2 className="font-semibold">{t("Customer chat link")}</h2>
         <p className="text-sm text-slate-500">{t("Anyone with this link can message your shop.")}</p>
@@ -72,6 +72,6 @@ export function Settings({ shopName, slug }: { shopName: string; slug: string })
         <h2 className="font-semibold">{t("Language")}</h2>
         <div className="flex"><LanguageSelect up /></div>
       </section>
-    </>
+    </div>
   );
 }
