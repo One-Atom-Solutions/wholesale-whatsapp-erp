@@ -41,3 +41,7 @@ Before finishing phase 5, collect real order slips and voice notes.
 - Public signup is removed; only the super admin creates shops.
 - Assumption to confirm: a new shop gets a 14-day trial with 100 AI replies and 2 users.
 - Left: 75/90/100% notifications, branch limit (branches are not built), online payments.
+
+## Phase 7
+- Done: order board, new dashboard design, Cloud API send and receive with manual connection.
+- Left: Embedded Signup, coexistence sync, templates, a test against Meta's servers.

@@ -18,6 +18,8 @@ WhatsApp is only the front door: conversations, orders and accounts live in the 
 - **AI (optional):** answers portal chat, drafts order lists with database prices, hands over to staff.
 - **Super admin** (`/admin`): create shops, switch them off, record payments, reset an owner's password.
 - **Plans:** Trial (100 AI replies, 14 days), Starter, Growth, Pro and Custom, with AI reply and user limits.
+- **Order board:** orders the AI drafts in chat move from new to paid, and become a bill in one step.
+- **Official WhatsApp Cloud API (optional, per shop):** replies go inside WhatsApp; Meta bills per message.
 - **WhatsApp:** a linked device (Baileys) copies messages into the portal. When a customer asks, it sends
   them a one-time link to their chat. It sends nothing else.
 
@@ -126,3 +128,15 @@ All screen text is in `src/lib/i18n.ts`: the English sentence is the key, follow
 - HTTPS and a domain.
 - Password reset and stronger rate limits.
 - Load and security testing.
+
+## Official WhatsApp Cloud API (optional)
+
+For shops that accept Meta's charges. Others keep using the free chat link.
+
+1. Set `APP_KEY` (32 characters or more), `META_APP_SECRET` and `META_VERIFY_TOKEN` in `.env.local`.
+2. In your Meta app, set the webhook to `https://<your-domain>/api/meta` (it must be public HTTPS) and subscribe
+   to `messages` and `smb_message_echoes`.
+3. In the dashboard, open **WhatsApp** and enter the shop's phone number ID and access token.
+
+Not built yet: Embedded Signup (needs an approved Meta Tech Provider app), coexistence contact and history sync,
+message templates, delivery status, and media download. It has not been tested against Meta's servers.
