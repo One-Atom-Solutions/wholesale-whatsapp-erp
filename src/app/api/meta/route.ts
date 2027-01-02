@@ -1,3 +1,4 @@
+import { learnDaily } from "@/lib/learn";
 import { after } from "next/server";
 import { aiConfig, answer } from "@/lib/ai";
 import { receiveWhatsApp } from "@/lib/chat";
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
           return;
         }
         const config = aiConfig(process.env);
+        void learnDaily(db, shop.tenant_id, config);
         const reply = config && (await answer(db, shop.tenant_id, conversation, config));
         if (reply) await sendText(account, event.from, reply, process.env.APP_KEY);
       } catch (e) {

@@ -1,5 +1,8 @@
 "use server";
 
+import { after } from "next/server";
+import { aiConfig } from "@/lib/ai";
+import { learnDaily } from "@/lib/learn";
 import { inbox, listMessages, markRead, staffReply, unreadChats } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { Problem, problemText } from "@/lib/i18n";
@@ -30,6 +33,7 @@ export async function reply(conversation: number, text: string) {
   try {
     const db = await getDb();
     await staffReply(db, user.tenant_id, conversation, String(text));
+    after(() => learnDaily(db, user.tenant_id, aiConfig(process.env)));
     try {
       await deliver(db, user.tenant_id, conversation, String(text).trim(), process.env.APP_KEY);
     } catch (e) {

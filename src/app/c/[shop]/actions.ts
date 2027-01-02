@@ -2,12 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { aiConfig, answer } from "@/lib/ai";
+import { aiConfig, answer, leftWaiting } from "@/lib/ai";
 import { customerSaw, listMessages, redeemLink, sendFromVisitor, visitorChat } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { attempt, type FormState } from "@/lib/form";
 import { Problem, problemText, translate } from "@/lib/i18n";
 import { currentLang } from "@/lib/lang";
+import { learnDaily } from "@/lib/learn";
 import { findShop, rememberVisitor, visitorToken } from "./shop";
 
 // Public actions: everything is scoped by the shop and this browser's own cookie.
@@ -19,7 +20,15 @@ export async function loadChat(slug: string, seen = false) {
   const db = await getDb();
   const chat = await visitorChat(db, shop.id, token);
   if (!chat) return { linked: false, messages: [] };
-  if (seen) await customerSaw(db, chat.id);
+  if (seen) {
+    await customerSaw(db, chat.id);
+    // An old message without an answer gets one when the customer has the chat open.
+    const config = aiConfig(process.env);
+    if (config && (await leftWaiting(db, chat.id))) {
+      const lang = await currentLang();
+      after(() => answer(db, shop.id, chat.id, config, fetch, lang).catch((e) => console.error("AI:", e.message)));
+    }
+  }
   return { linked: chat.linked, messages: await listMessages(db, shop.id, chat.id) };
 }
 
@@ -37,6 +46,7 @@ export async function sendMessage(slug: string, text: string) {
       const chat = await visitorChat(db, shop.id, token);
       // The customer does not wait for the AI; the chat picks the reply up on its next refresh.
       if (chat) after(() => answer(db, shop.id, chat.id, config, fetch, lang).catch((e) => console.error("AI:", e.message)));
+      after(() => learnDaily(db, shop.id, config));
     }
     return {};
   } catch (e) {

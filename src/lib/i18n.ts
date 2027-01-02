@@ -8,6 +8,28 @@ export type Lang = (typeof languages)[number]["id"];
 export const toLang = (value: unknown): Lang => (value === "roman" || value === "ur" ? value : "en");
 
 const words = {
+  // AI training
+  "The shop has your message and will reply when free. Until then you can ask me about rates or order.": ["Aap ka message shop tak pohanch gaya hai, free hote hi reply karenge. Tab tak rate ya order ke liye mujh se pooch sakte hain.", "آپ کا میسج شاپ تک پہنچ گیا ہے، فری ہوتے ہی جواب دیں گے۔ تب تک ریٹ یا آرڈر کے لیے مجھ سے پوچھ سکتے ہیں۔"],
+  "AI training": ["AI training", "AI ٹریننگ"],
+  "New things the AI learned": ["AI ne nayi cheezein seekhi hain", "AI نے نئی چیزیں سیکھی ہیں"],
+  "Every day the AI reads what you and your staff told customers and suggests answers here. It uses them only after your OK.": ["AI roz aap ki aur staff ki chats parh kar yahan answers suggest karta hai. Aap ke OK ke baad hi use karta hai.", "AI روز آپ کی اور اسٹاف کی چیٹس پڑھ کر یہاں جواب تجویز کرتا ہے۔ آپ کے OK کے بعد ہی استعمال کرتا ہے۔"],
+  "Learn from new chats now": ["Nayi chats se abhi seekho", "نئی چیٹس سے ابھی سیکھو"],
+  "Learning...": ["Seekh raha hai...", "سیکھ رہا ہے..."],
+  "Needs your OK": ["Aap ka OK chahiye", "آپ کا OK چاہیے"],
+  "The AI uses these": ["AI ye use karta hai", "AI یہ استعمال کرتا ہے"],
+  "Nothing new to check.": ["Check karne ke liye kuch naya nahi.", "چیک کرنے کے لیے کچھ نیا نہیں۔"],
+  "No answers yet. Add one, for example your delivery charges.": ["Abhi koi answer nahi. Aik add karein, jaise delivery charges.", "ابھی کوئی جواب نہیں۔ ایک شامل کریں، جیسے ڈیلیوری چارجز۔"],
+  "Add an answer": ["Answer add karein", "جواب شامل کریں"],
+  "Question": ["Question", "سوال"],
+  "Answer": ["Answer", "جواب"],
+  "Do you deliver?": ["Delivery karte hain?", "ڈیلیوری کرتے ہیں؟"],
+  "OK, use it": ["OK, use karo", "OK، استعمال کرو"],
+  "Edit": ["Edit karein", "ایڈٹ کریں"],
+  "Write the question (up to 200 characters).": ["Question likhein (200 characters tak).", "سوال لکھیں (200 حروف تک)۔"],
+  "Write the answer (up to 400 characters).": ["Answer likhein (400 characters tak).", "جواب لکھیں (400 حروف تک)۔"],
+  "New suggestions: {n}": ["Nayi suggestions: {n}", "نئی تجاویز: {n}"],
+  "Just checked. Try again in a little while.": ["Abhi check kiya hai. Thori dair baad try karein.", "ابھی چیک کیا ہے۔ تھوڑی دیر بعد کوشش کریں۔"],
+  "The AI is not switched on.": ["AI on nahi hai.", "AI آن نہیں ہے۔"],
   // general
   "Customers": ["Customers", "گاہک"],
   "Account": ["Account", "اکاؤنٹ"],

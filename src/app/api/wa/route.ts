@@ -1,7 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
+import { aiConfig } from "@/lib/ai";
 import { receiveWhatsApp } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { translate } from "@/lib/i18n";
+import { learnDaily } from "@/lib/learn";
 
 // Only the WhatsApp worker on our own server may call this.
 function allowed(request: Request) {
@@ -34,6 +37,7 @@ export async function POST(request: Request) {
     id: String(body.id ?? ""),
     fromMe: body.fromMe === true,
   });
+  after(() => learnDaily(db, tenant, aiConfig(process.env)));
   if (!linkToken) return Response.json({});
   const portal = process.env.PORTAL_URL || "http://localhost:3000";
   const link = `${portal}/c/${encodeURIComponent(String(body.shop))}/open?k=${linkToken}`;

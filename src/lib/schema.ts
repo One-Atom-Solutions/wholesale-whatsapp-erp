@@ -168,6 +168,17 @@ create table if not exists wa_accounts (
 );
 alter table tenants add column if not exists theme text;
 alter table tenants add column if not exists logo text;
+alter table conversations add column if not exists ai_tried int not null default 0;
+alter table tenants add column if not exists learned_at timestamptz;
+alter table tenants add column if not exists learned_upto int not null default 0;
+create table if not exists facts (
+  id serial primary key,
+  tenant_id int not null references tenants(id),
+  question text not null,
+  answer text not null,
+  status text not null default 'new' check (status in ('new', 'on', 'off')),
+  created_at timestamptz not null default now()
+);
 -- earlier builds inserted shop 1 by hand; keep the id counter ahead of it
 select setval(pg_get_serial_sequence('tenants', 'id'), coalesce((select max(id) from tenants), 0) + 1, false);
 `;

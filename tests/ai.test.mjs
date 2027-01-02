@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
-import { aiConfig, answer, langOf } from "../src/lib/ai.ts";
+import { aiConfig, answer, langOf, leftWaiting } from "../src/lib/ai.ts";
 import { inbox, listMessages, sendFromVisitor, staffReply, visitorChat } from "../src/lib/chat.ts";
 
 const config = aiConfig({ SENSENOVA_API_KEY: "test-key" });
@@ -39,15 +39,25 @@ test("AI drafts with database prices and hands over to staff", async () => {
   assert.match((await last()).body, /shop wale check kar ke batayenge: Stapler/);
   assert.equal((await inbox(db, 1))[0].needs_staff, true);
 
-  // silent while a person is needed, and for a while after staff reply
-  const quiet = reply({ content: "should not appear" });
-  await sendFromVisitor(db, 1, token, "hello?");
-  await answer(db, 1, id, config, quiet.fetcher);
+  // waiting for a person: the AI still helps, and says a fixed line only once
+  const ask = reply({ tool_calls: [{ function: { name: "ask_staff", arguments: "{}" } }] }).fetcher;
+  const say = async (text, fetcher) => { await sendFromVisitor(db, 1, token, text); return answer(db, 1, id, config, fetcher); };
+  assert.equal(await say("register ka rate?", reply({ content: "Rs 180" }).fetcher), "Rs 180");
+  assert.match(await say("malik se baat karwa dein", ask), /free hote hi/);
+  assert.equal(await say("malik kahan hai", ask), undefined);
+  assert.equal((await inbox(db, 1))[0].needs_staff, true);
+
+  // silent while staff are talking, until they leave the customer waiting
+  const quiet = reply({ content: "AI is back" });
   await staffReply(db, 1, id, "ji");
   assert.equal((await inbox(db, 1))[0].needs_staff, false);
-  await sendFromVisitor(db, 1, token, "shukriya");
-  await answer(db, 1, id, config, quiet.fetcher);
+  assert.equal(await say("shukriya", quiet.fetcher), undefined);
   assert.equal(quiet.seen.length, 0);
+  assert.equal(await leftWaiting(db, id), false);
+  await db.exec("update messages set created_at = created_at - interval '6 minutes'");
+  assert.equal(await leftWaiting(db, id), true);
+  assert.equal(await leftWaiting(db, id), false); // one try per message
+  assert.equal(await answer(db, 1, id, config, quiet.fetcher), "AI is back");
 
   // fixed replies follow the customer's words; the page language is only the last choice
   assert.equal(langOf("muje kitabe chahia", "en"), "roman");
@@ -62,8 +72,8 @@ test("AI drafts with database prices and hands over to staff", async () => {
     await db.exec("update conversations set needs_staff = false");
   }
 
-  // a broken API leaves the chat flagged for staff
+  // a broken API still gives the customer a word and flags the chat
   await sendFromVisitor(db, 1, token, "hello again");
-  await assert.rejects(answer(db, 1, id, config, async () => new Response("no", { status: 500 })), /500/);
+  assert.match(await answer(db, 1, id, config, async () => new Response("no", { status: 500 })), /message/);
   assert.equal((await inbox(db, 1))[0].needs_staff, true);
 });
