@@ -11,7 +11,7 @@ WhatsApp is only the front door: conversations, orders and accounts live in the 
 - **Chat:** a mobile chat for customers and an inbox for the shop, saved in the database.
 - **Languages:** English, Roman Urdu and Urdu (right-to-left), chosen by each user.
 - **Shop portal:** side menu (bottom bar on phones), dashboard (today's sale, udhaar, low stock, chats needing staff) and settings.
-- **Look:** colour themes and the shop's own logo (stored in the browser for now).
+- **Look:** colour themes and the shop's own logo, saved per shop, so staff and customers see them too.
 - **Accounts:** shop registration, mobile-number login, owner and staff roles. Each shop's data is separate.
 - **Products:** price, stock in and out, low-stock warning.
 - **Billing:** bills, udhaar (credit) khata, returns, cancellation, today's sale, 80mm printing.
@@ -27,7 +27,7 @@ WhatsApp is only the front door: conversations, orders and accounts live in the 
 
 - Photos, files and voice in chat; AI for voice and slip photos; AI replies on WhatsApp.
 - Online payments (payments are recorded by hand), usage notifications, branches.
-- Self-service password reset, discounts, branches, website widget.
+- Forgotten-password reset by the user (signed-in users can change their own, the owner can reset staff), discounts, branches, website widget.
 - WhatsApp has not been tried with a real number yet.
 
 Details: [docs/PHASES.md](docs/PHASES.md) · UI rules: [docs/UI_UX.md](docs/UI_UX.md)

@@ -17,7 +17,8 @@ Before finishing phase 5, collect real order slips and voice notes.
 ## Phase 2
 - Done: embedded Postgres (`.data/`), products, stock in and out, price change.
 - Done: shop signup, login, sessions, owner and staff roles.
-- Left: self-service password reset (the super admin can set an owner's password).
+- Done: change your own password, owner resets a staff password, super admin resets an owner's password.
+- Left: forgotten-password reset without help.
 - Before going live: move from PGlite to a Postgres server.
 
 ## Phase 3
