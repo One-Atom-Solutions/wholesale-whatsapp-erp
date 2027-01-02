@@ -7,6 +7,7 @@ import { inbox } from "@/lib/chat";
 import { getDb } from "@/lib/db";
 import { dateTime, rs } from "@/lib/format";
 import { currentLang, getT } from "@/lib/lang";
+import { newFacts } from "@/lib/learn";
 import { listOrders, stages } from "@/lib/orders";
 import { limitsOf, planNames, type PlanId } from "@/lib/plans";
 import { listProducts } from "@/lib/products";
@@ -44,12 +45,14 @@ async function Overview() {
   const top = Math.max(1, ...week.map((d) => d.total));
   const weekday = new Intl.DateTimeFormat((await currentLang()) === "ur" ? "ur-PK" : "en-GB", { weekday: "short", timeZone: "UTC" });
   const count = (stage: string) => orders.filter((o) => o.status === stage).length;
+  const learned = user.role === "owner" ? await newFacts(db, user.tenant_id) : 0;
   const needsStaff = chats.filter((c) => c.needs_staff).length;
 
   const todo = ([
     { icon: "chat", tone: "bg-rose-50 text-rose-700", text: t("Chats waiting for staff"), n: needsStaff, href: "/dashboard/inbox?show=staff" },
     { icon: "board", tone: "bg-sky-50 text-sky-700", text: t("New orders to confirm"), n: count("new"), href: "/dashboard/orders" },
     { icon: "box", tone: "bg-amber-50 text-amber-700", text: t("Products running low"), n: low.length, href: "/dashboard/products?show=low" },
+    { icon: "spark", tone: "bg-violet-50 text-violet-700", text: t("New things the AI learned"), n: learned, href: "/dashboard/training" },
   ] satisfies { icon: IconName; tone: string; text: string; n: number; href: string }[]).filter((x) => x.n > 0);
 
   return (

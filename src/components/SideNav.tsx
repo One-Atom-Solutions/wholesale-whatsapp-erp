@@ -21,6 +21,7 @@ const items: Item[] = [
   { href: "/dashboard/khata", label: "Khata", icon: "book" },
   { href: "/dashboard/products", label: "Products", icon: "box" },
   { href: "/dashboard/staff", label: "Staff", icon: "people", group: "Account", ownerOnly: true },
+  { href: "/dashboard/training", label: "AI training", icon: "spark", ownerOnly: true },
   { href: "/dashboard/whatsapp", label: "WhatsApp", icon: "phone", ownerOnly: true },
   { href: "/dashboard/settings", label: "Settings", icon: "gear" },
 ];
