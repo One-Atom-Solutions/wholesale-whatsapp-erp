@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
-import { aiConfig, answer } from "../src/lib/ai.ts";
+import { aiConfig, answer, langOf } from "../src/lib/ai.ts";
 import { inbox, listMessages, sendFromVisitor, staffReply, visitorChat } from "../src/lib/chat.ts";
 
 const config = aiConfig({ SENSENOVA_API_KEY: "test-key" });
@@ -36,7 +36,7 @@ test("AI drafts with database prices and hands over to staff", async () => {
 
   await sendFromVisitor(db, 1, token, "aur 5 stapler");
   await answer(db, 1, id, config, reply(order([{ product: "Stapler", qty: 5 }])).fetcher);
-  assert.match((await last()).body, /will check these: Stapler/);
+  assert.match((await last()).body, /shop wale check kar ke batayenge: Stapler/);
   assert.equal((await inbox(db, 1))[0].needs_staff, true);
 
   // silent while a person is needed, and for a while after staff reply
@@ -49,8 +49,21 @@ test("AI drafts with database prices and hands over to staff", async () => {
   await answer(db, 1, id, config, quiet.fetcher);
   assert.equal(quiet.seen.length, 0);
 
+  // fixed replies follow the customer's words; the page language is only the last choice
+  assert.equal(langOf("muje kitabe chahia", "en"), "roman");
+  assert.equal(langOf("مجھے کتابیں چاہییں", "en"), "ur");
+  assert.equal(langOf("Do you have books?", "roman"), "en");
+  assert.equal(langOf("5 rim", "roman"), "roman");
+  await db.exec("delete from messages");
+  for (const [text, expected] of [["muje kitabe chahia", /Theek hai, shop/], ["مجھے کتابیں چاہییں", /ٹھیک ہے/], ["I need books please", /^Alright/]]) {
+    await sendFromVisitor(db, 1, token, text);
+    await answer(db, 1, id, config, reply({ tool_calls: [{ function: { name: "ask_staff", arguments: '{"language":"english"}' } }] }).fetcher);
+    assert.match((await last()).body, expected);
+    await db.exec("update conversations set needs_staff = false");
+  }
+
   // a broken API leaves the chat flagged for staff
-  await db.exec("delete from messages where sender = 'staff'");
+  await sendFromVisitor(db, 1, token, "hello again");
   await assert.rejects(answer(db, 1, id, config, async () => new Response("no", { status: 500 })), /500/);
   assert.equal((await inbox(db, 1))[0].needs_staff, true);
 });
