@@ -68,19 +68,20 @@ function textOf(m: Raw) {
 export function readWebhook(payload: unknown) {
   const events: Event[] = [];
   /* eslint-disable @typescript-eslint/no-explicit-any -- Meta's webhook JSON, every field checked below */
-  for (const entry of (payload as any)?.entry ?? []) {
-    for (const change of entry?.changes ?? []) {
+  const list = (value: any): any[] => (Array.isArray(value) ? value : []);
+  for (const entry of list((payload as any)?.entry)) {
+    for (const change of list(entry?.changes)) {
       const value = change?.value;
       const phoneNumberId = String(value?.metadata?.phone_number_id ?? "");
       if (!phoneNumberId) continue;
-      const names = new Map<string, string>((value.contacts ?? []).map((c: any) => [String(c.wa_id), String(c.profile?.name ?? "")]));
+      const names = new Map<string, string>(list(value.contacts).map((c: any) => [String(c.wa_id), String(c.profile?.name ?? "")]));
       const add = (m: Raw, who: string | undefined, fromMe: boolean) => {
         const text = textOf(m);
         const from = String(who ?? "").replace(/\D/g, "");
         if (text && from && m.id) events.push({ phoneNumberId, from, name: names.get(from) ?? "", text, id: m.id, fromMe });
       };
-      for (const m of value.messages ?? []) add(m, m.from, false);
-      for (const m of value.message_echoes ?? []) add(m, m.to, true);
+      for (const m of list(value.messages)) add(m, m.from, false);
+      for (const m of list(value.message_echoes)) add(m, m.to, true);
     }
   }
   /* eslint-enable @typescript-eslint/no-explicit-any */

@@ -37,9 +37,13 @@ export function phoneNumber(value: unknown) {
   return phone;
 }
 
+function checkPassword(password: string) {
+  if (password.length < 8 || password.length > 100) throw new Problem("Use a password of at least 8 characters.");
+}
+
 function checkPerson(name: string, password: string) {
   if (!name.trim() || name.trim().length > 60) throw new Problem("Enter a name (up to 60 characters).");
-  if (password.length < 8 || password.length > 100) throw new Problem("Use a password of at least 8 characters.");
+  checkPassword(password);
 }
 
 const duplicatePhone = (e: unknown) =>
@@ -90,6 +94,27 @@ export async function setStaffActive(db: PGlite, owner: User, id: number, active
   );
   if (res.rows.length === 0) throw new Problem("Staff member not found.");
   if (!active) await db.query(`delete from sessions where user_id = $1`, [id]);
+}
+
+// The owner gives a staff member a new password. Their open sessions end.
+export async function setStaffPassword(db: PGlite, owner: User, id: number, password: string) {
+  if (owner.role !== "owner") throw new Problem("Only the shop owner can do this.");
+  checkPassword(password);
+  const res = await db.query(
+    `update users set password_hash = $3, failed_logins = 0, locked_until = null where id = $1 and tenant_id = $2 and role = 'staff' returning id`,
+    [id, owner.tenant_id, hashPassword(password)],
+  );
+  if (res.rows.length === 0) throw new Problem("Staff member not found.");
+  await db.query(`delete from sessions where user_id = $1`, [id]);
+}
+
+// Changing your own password signs out every other device.
+export async function changePassword(db: PGlite, user: User, current: string, password: string, token: string) {
+  checkPassword(password);
+  const res = await db.query<{ password_hash: string }>(`select password_hash from users where id = $1`, [user.id]);
+  if (!passwordMatches(current, res.rows[0].password_hash)) throw new Problem("The current password is wrong.");
+  await db.query(`update users set password_hash = $2 where id = $1`, [user.id, hashPassword(password)]);
+  await db.query(`delete from sessions where user_id = $1 and token_hash <> $2`, [user.id, sha(token)]);
 }
 
 export async function checkLogin(db: PGlite, phoneInput: string, password: string) {

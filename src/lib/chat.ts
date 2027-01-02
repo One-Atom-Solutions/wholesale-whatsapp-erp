@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import type { Lang } from "./i18n.ts";
 
-export type ChatMessage = { id: number; sender: "customer" | "ai" | "staff"; channel: "portal" | "whatsapp"; body: string; created_at: Date };
+export type ChatMessage = { id: number; sender: "customer" | "ai" | "staff"; channel: "portal" | "whatsapp"; body: string; created_at: Date; seen: boolean };
 export type Chat = { id: number; name: string; phone: string | null; last: string; last_at: Date; unread: number; whatsapp: boolean; needs_staff: boolean };
 export type Incoming = { waId: string; phone: string | null; name: string; text: string; id: string; fromMe: boolean };
 
@@ -28,10 +28,11 @@ async function addMessage(db: PGlite | Transaction, conversation: number, sender
     [conversation, sender, channel, body, waId],
   );
   if (res.rows.length === 0) return;
+  const { id } = res.rows[0] as { id: number };
   await db.query(
-    `update conversations set last_at = now(), unread = case when $2 = 'customer' then unread + 1 else 0 end,
+    `update conversations set last_at = now(), shop_seen = case when $2 = 'staff' then $3 else shop_seen end, unread = case when $2 = 'customer' then unread + 1 else 0 end,
        needs_staff = needs_staff and $2 <> 'staff' where id = $1`,
-    [conversation, sender],
+    [conversation, sender, id],
   );
 }
 
@@ -47,7 +48,8 @@ export async function visitorChat(db: PGlite, tenant: number, token: string) {
 export async function listMessages(db: PGlite, tenant: number, conversation: number) {
   const res = await db.query<ChatMessage>(
     `select * from (
-       select m.id, m.sender, m.channel, m.body, m.created_at from messages m
+       select m.id, m.sender, m.channel, m.body, m.created_at,
+         m.id <= case when m.sender = 'customer' then c.shop_seen else c.customer_seen end as seen from messages m
        join conversations c on c.id = m.conversation_id
        where c.id = $1 and c.tenant_id = $2 order by m.id desc limit 200
      ) x order by id`,
@@ -96,8 +98,16 @@ export async function inbox(db: PGlite, tenant: number) {
   return res.rows;
 }
 
+export const unreadChats = async (db: PGlite, tenant: number) =>
+  (await db.query<{ n: number }>(`select count(*)::int as n from conversations where tenant_id = $1 and unread > 0`, [tenant])).rows[0].n;
+
+const newest = `(select coalesce(max(m.id), 0) from messages m where m.conversation_id = conversations.id)`;
+
 export const markRead = (db: PGlite, tenant: number, conversation: number) =>
-  db.query(`update conversations set unread = 0 where id = $1 and tenant_id = $2`, [conversation, tenant]);
+  db.query(`update conversations set unread = 0, shop_seen = ${newest} where id = $1 and tenant_id = $2 and (unread > 0 or shop_seen < ${newest})`, [conversation, tenant]);
+
+export const customerSaw = (db: PGlite, conversation: number) =>
+  db.query(`update conversations set customer_seen = ${newest} where id = $1 and customer_seen < ${newest}`, [conversation]);
 
 // A message seen by the WhatsApp worker. Returns a one-time token when the customer asked for their link.
 export async function receiveWhatsApp(db: PGlite, tenant: number, m: Incoming): Promise<{ conversation?: number; linkToken?: string; lang?: Lang }> {
@@ -159,6 +169,13 @@ export async function redeemLink(db: PGlite, tenant: number, linkToken: string, 
     if (old && !old.linked) {
       await tx.query(`update messages set conversation_id = $2 where conversation_id = $1`, [old.id, target]);
       await tx.query(`update visitors set conversation_id = $2 where conversation_id = $1`, [old.id, target]);
+      // What the shop has not read stays unread in the joined chat.
+      await tx.query(
+        `update conversations c set unread = c.unread + o.unread, needs_staff = c.needs_staff or o.needs_staff, last_at = greatest(c.last_at, o.last_at),
+           shop_seen = case when o.unread > 0 then least(c.shop_seen, o.shop_seen) else c.shop_seen end
+         from conversations o where c.id = $2 and o.id = $1`,
+        [old.id, target],
+      );
       await tx.query(`delete from conversations where id = $1`, [old.id]);
     }
     const token = newToken();

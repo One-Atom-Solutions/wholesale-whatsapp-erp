@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
 import { addProduct, listProducts } from "../src/lib/products.ts";
-import { balances, createBill, getBill, receivePayment, recentBills, returnItems } from "../src/lib/billing.ts";
+import { balances, createBill, getBill, receivePayment, listBills, returnItems, salesWeek } from "../src/lib/billing.ts";
 
 test("bills reduce stock, keep udhaar and stay inside the shop", async () => {
   const db = new PGlite();
@@ -39,7 +39,20 @@ test("bills reduce stock, keep udhaar and stay inside the shop", async () => {
   await assert.rejects(receivePayment(db, other, owing.id, 10), /not found/);
   await receivePayment(db, me, owing.id, 340);
   assert.deepEqual(await balances(db, 1), []);
-  assert.deepEqual((await recentBills(db, 1)).today, { total: 540, count: 1 });
+  const today = (await salesWeek(db, 1)).at(-1);
+  assert.deepEqual([today.total, today.count], [540, 1]);
+
+  // khata payments clear the oldest bill first
+  const second = await createBill(db, me, { requestId: "e", customer: "imran", paid: 0, lines: [{ productId: reg.id, qty: 2 }] });
+  const due = async () => (await listBills(db, 1)).bills.map((b) => b.due);
+  assert.deepEqual(await due(), [360, 0]);
+  await receivePayment(db, me, owing.id, 60);
+  assert.deepEqual(await due(), [300, 0]);
+  assert.deepEqual((await listBills(db, 1, { q: "#2" })).bills.map((b) => b.id), [second]);
+  assert.equal((await listBills(db, 1, { q: "IMR" })).bills.length, 2);
+  assert.equal((await listBills(db, 1, { show: "due" })).bills.length, 1);
+  assert.equal((await listBills(db, 1, { page: 2 })).bills.length, 0);
+  assert.equal((await listBills(db, 2)).bills.length, 0);
 });
 
 test("returns and cancel fix stock, udhaar, cash and today's sale", async () => {
@@ -73,6 +86,8 @@ test("returns and cancel fix stock, udhaar, cash and today's sale", async () => 
   assert.equal(bill.returned, 9000);
   assert.equal(bill.udhaar_cut, 5000); // the 4000 already paid goes back as cash
   assert.ok(bill.cancelled_at);
-  assert.deepEqual((await recentBills(db, 1)).today, { total: 0, count: 0 });
+  const today = (await salesWeek(db, 1)).at(-1);
+  assert.deepEqual([today.total, today.count], [0, 0]);
+  assert.equal((await listBills(db, 1, { show: "cancelled" })).bills.length, 1);
   await assert.rejects(back("r2", 1), /already cancelled/);
 });

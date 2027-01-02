@@ -129,6 +129,8 @@ create table if not exists link_tokens (
   created_at timestamptz not null default now()
 );
 alter table conversations add column if not exists needs_staff boolean not null default false;
+alter table conversations add column if not exists shop_seen int not null default 0;
+alter table conversations add column if not exists customer_seen int not null default 0;
 alter table tenants add column if not exists active boolean not null default true;
 alter table tenants add column if not exists plan text not null default 'trial';
 alter table tenants add column if not exists custom_replies int not null default 0;
@@ -164,6 +166,8 @@ create table if not exists wa_accounts (
   token text not null,
   created_at timestamptz not null default now()
 );
+alter table tenants add column if not exists theme text;
+alter table tenants add column if not exists logo text;
 -- earlier builds inserted shop 1 by hand; keep the id counter ahead of it
 select setval(pg_get_serial_sequence('tenants', 'id'), coalesce((select max(id) from tenants), 0) + 1, false);
 `;

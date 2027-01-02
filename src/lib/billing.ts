@@ -5,7 +5,7 @@ export type Line = { productId: number; qty: number };
 export type Who = { id: number; tenant_id: number };
 export type Bill = {
   id: number; number: number; total: number; paid: number; created_at: Date; customer: string | null;
-  cancelled_at: Date | null; returned: number; udhaar_cut: number;
+  cancelled_at: Date | null; returned: number; udhaar_cut: number; due: number;
 };
 export type BillItem = { id: number; name: string; qty: number; price: number; returned: number };
 
@@ -88,14 +88,22 @@ export async function createBill(
   });
 }
 
-const billColumns = `b.id, b.number, b.total, b.paid, b.created_at, b.cancelled_at, c.name as customer,
-  coalesce((select sum(amount) from returns r where r.bill_id = b.id), 0)::int as returned,
-  coalesce((select sum(udhaar_cut) from returns r where r.bill_id = b.id), 0)::int as udhaar_cut
-  from bills b left join customers c on c.id = b.customer_id`;
+// "due" is what is still owed on a bill: khata payments clear the oldest bills first.
+const billRows = `with d as (
+    select b.id, b.number, b.total, b.paid, b.created_at, b.cancelled_at, b.customer_id, c.name as customer,
+      coalesce((select sum(amount) from returns r where r.bill_id = b.id), 0)::int as returned,
+      coalesce((select sum(udhaar_cut) from returns r where r.bill_id = b.id), 0)::int as udhaar_cut
+    from bills b left join customers c on c.id = b.customer_id where b.tenant_id = $1
+  ), rows as (
+    select d.*, greatest(0, least(total - paid - udhaar_cut,
+      sum(total - paid - udhaar_cut) over (partition by customer_id order by id)
+      - coalesce((select sum(amount) from khata_payments k where k.customer_id = d.customer_id), 0)))::int as due
+    from d
+  ) select * from rows`;
 
 export async function getBill(db: PGlite, tenant: number, id: number) {
   if (!Number.isInteger(id) || id < 1 || id > 2_000_000_000) return null;
-  const bill = await db.query<Bill>(`select ${billColumns} where b.id = $1 and b.tenant_id = $2`, [id, tenant]);
+  const bill = await db.query<Bill>(`${billRows} where id = $2`, [tenant, id]);
   if (!bill.rows[0]) return null;
   const items = await db.query<BillItem>(
     `select i.id, i.name, i.qty, i.price,
@@ -106,18 +114,32 @@ export async function getBill(db: PGlite, tenant: number, id: number) {
   return { ...bill.rows[0], items: items.rows };
 }
 
-export async function recentBills(db: PGlite, tenant: number) {
-  const bills = await db.query<Bill>(`select ${billColumns} where b.tenant_id = $1 order by b.id desc limit 50`, [tenant]);
-  const today = await db.query<{ total: number; count: number }>(
-    `with today as (select (now() at time zone 'Asia/Karachi')::date as d)
-     select
-       (coalesce((select sum(total) from bills, today where tenant_id = $1 and (created_at at time zone 'Asia/Karachi')::date = d), 0)
-      - coalesce((select sum(amount) from returns, today where tenant_id = $1 and (created_at at time zone 'Asia/Karachi')::date = d), 0))::int as total,
-       (select count(*) from bills, today where tenant_id = $1 and cancelled_at is null
-          and (created_at at time zone 'Asia/Karachi')::date = d)::int as count`,
+export const PAGE = 50;
+
+// Newest first. The search matches a bill number or part of a customer name.
+export async function listBills(db: PGlite, tenant: number, { q = "", show = "all", page = 1 }: { q?: string; show?: string; page?: number } = {}) {
+  const res = await db.query<Bill>(
+    `${billRows} where ($2 = '' or number::text = $2 or position(lower($2) in lower(coalesce(customer, ''))) > 0)
+       and ($3 = 'all' or ($3 = 'due' and due > 0) or ($3 = 'cancelled' and cancelled_at is not null))
+     order by id desc limit $4 offset $5`,
+    [tenant, q.trim().replace(/^#/, ""), ["due", "cancelled"].includes(show) ? show : "all", PAGE + 1, (page - 1) * PAGE],
+  );
+  return { bills: res.rows.slice(0, PAGE), more: res.rows.length > PAGE };
+}
+
+// Sales of the last 7 days (Pakistan time), today last. Returns lower the day the bill was made.
+export async function salesWeek(db: PGlite, tenant: number) {
+  const res = await db.query<{ day: Date; total: number; count: number }>(
+    `with today as (select (now() at time zone 'Asia/Karachi')::date as t)
+     select d::date as day,
+       coalesce(sum(b.total - coalesce((select sum(amount) from returns r where r.bill_id = b.id), 0)), 0)::int as total,
+       count(b.id)::int as count
+     from today, generate_series(t - 6, t, interval '1 day') d
+     left join bills b on b.tenant_id = $1 and b.cancelled_at is null and (b.created_at at time zone 'Asia/Karachi')::date = d::date
+     group by d order by d`,
     [tenant],
   );
-  return { bills: bills.rows, today: today.rows[0] };
+  return res.rows;
 }
 
 export async function balances(db: PGlite, tenant: number) {

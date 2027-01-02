@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
-import { inbox, listMessages, receiveWhatsApp, redeemLink, sendFromVisitor, staffReply, visitorChat } from "../src/lib/chat.ts";
+import { customerSaw, inbox, listMessages, markRead, receiveWhatsApp, redeemLink, sendFromVisitor, staffReply, visitorChat } from "../src/lib/chat.ts";
 
 test("portal chat, WhatsApp copy and one-time link", async () => {
   const db = new PGlite();
@@ -32,6 +32,16 @@ test("portal chat, WhatsApp copy and one-time link", async () => {
   assert.deepEqual(bodies, ["rate batayein", "salam", "ji farmayein", "Assalam o alaikum, mujhe meri chat ka link bhej dein"]);
   assert.equal((await inbox(db, 1)).length, 1);
   assert.equal((await inbox(db, 1))[0].name, "Imran");
+  // ticks: what the shop had not read before linking is still unread, then each side sees the other's messages
+  assert.ok((await inbox(db, 1))[0].unread >= 2);
+  const seen = async () => (await listMessages(db, 1, chat.id)).map((m) => m.seen);
+  assert.deepEqual(await seen(), [false, false, false, false]);
+  await markRead(db, 2, chat.id); // another shop changes nothing
+  assert.deepEqual(await seen(), [false, false, false, false]);
+  await markRead(db, 1, chat.id);
+  assert.deepEqual(await seen(), [true, true, false, true]);
+  await customerSaw(db, chat.id);
+  assert.deepEqual(await seen(), [true, true, true, true]);
   assert.deepEqual(await listMessages(db, 2, chat.id), []);
   await assert.rejects(staffReply(db, 2, chat.id, "x"), /not found/);
 });

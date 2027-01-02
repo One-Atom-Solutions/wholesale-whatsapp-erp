@@ -8,7 +8,7 @@ export type NewProduct = Omit<Product, "id">;
 const MAX = 10_000_000;
 
 export function wholeNumber(value: unknown, label: Key) {
-  const text = String(value ?? "").trim();
+  const text = String(value ?? "").replace(/[,\s]/g, ""); // "1,000" is fine
   const n = Number(text);
   if (!/^\d+$/.test(text) || n > MAX) throw new Problem("{label}: enter a whole number, 0 or more.", { label });
   return n;
@@ -56,7 +56,17 @@ export async function moveStock(db: PGlite, tenant: number, id: number, qty: num
   if (res.rows.length === 0) throw new Problem("Not that much stock available.");
 }
 
-export async function setPrice(db: PGlite, tenant: number, id: number, price: number) {
-  const res = await db.query(`update products set price = $3 where id = $1 and tenant_id = $2 returning id`, [id, tenant, price]);
-  if (res.rows.length === 0) throw new Problem("Product not found.");
+export async function updateProduct(db: PGlite, tenant: number, id: number, p: Omit<NewProduct, "stock">) {
+  const name = p.name.trim();
+  if (!name || name.length > 80) throw new Problem("Enter a name (up to 80 characters).");
+  try {
+    const res = await db.query(
+      `update products set name = $3, price = $4, cost = $5, low_stock_at = $6 where id = $1 and tenant_id = $2 returning id`,
+      [id, tenant, name, p.price, p.cost, p.low_stock_at],
+    );
+    if (res.rows.length === 0) throw new Problem("Product not found.");
+  } catch (e) {
+    if (String(e).includes("products_name")) throw new Problem("A product with this name already exists.");
+    throw e;
+  }
 }

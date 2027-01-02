@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
-import { addProduct, listProducts, moveStock, setPrice, wholeNumber } from "../src/lib/products.ts";
+import { addProduct, listProducts, moveStock, updateProduct, wholeNumber } from "../src/lib/products.ts";
 
 test("products, stock and shop isolation", async () => {
   const db = new PGlite();
@@ -19,9 +19,15 @@ test("products, stock and shop isolation", async () => {
   await moveStock(db, 1, p.id, -15);
   await assert.rejects(moveStock(db, 1, p.id, -1), /stock available/);
   await assert.rejects(moveStock(db, 2, p.id, 1), /stock available/); // other shop cannot touch it
-  await assert.rejects(setPrice(db, 2, p.id, 1), /not found/);
+  const edit = { name: "Register 250 page", price: 190, cost: 160, low_stock_at: 3 };
+  await assert.rejects(updateProduct(db, 2, p.id, edit), /not found/);
+  await addProduct(db, 1, { ...item, name: "Pen" });
+  await assert.rejects(updateProduct(db, 1, p.id, { ...edit, name: "PEN" }), /already exists/);
+  await updateProduct(db, 1, p.id, edit);
 
-  assert.equal((await listProducts(db, 1))[0].stock, 0);
+  const [edited] = await listProducts(db, 1, "250");
+  assert.deepEqual(edited, { id: p.id, ...edit, stock: 0 });
+  assert.equal(wholeNumber("1,500", "Price"), 1500);
   const moves = await db.query("select qty from stock_moves where product_id = $1 order by id", [p.id]);
   assert.deepEqual(moves.rows.map((m) => m.qty), [5, 10, -15]);
   assert.throws(() => wholeNumber("-3", "Price"));

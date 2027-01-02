@@ -28,6 +28,8 @@ export async function signIn(userId: number) {
   });
 }
 
+export const sessionToken = async () => (await cookies()).get(COOKIE)?.value ?? "";
+
 export async function signOut() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;

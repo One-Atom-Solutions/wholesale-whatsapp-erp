@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { schema } from "../src/lib/schema.ts";
-import { addStaff, checkLogin, createSession, registerShop, setStaffActive, userFromToken } from "../src/lib/auth.ts";
+import { addStaff, changePassword, checkLogin, createSession, registerShop, setStaffActive, setStaffPassword, userFromToken } from "../src/lib/auth.ts";
 
 test("signup, login, sessions, staff and lockout", async () => {
   const db = new PGlite();
@@ -28,6 +28,17 @@ test("signup, login, sessions, staff and lockout", async () => {
   const otherId = await registerShop(db, { shop: "Other", name: "O", phone: "03000000004", password });
   const other = await userFromToken(db, await createSession(db, otherId));
   await assert.rejects(setStaffActive(db, other, staffId, false), /not found/);
+
+  const next = randomUUID();
+  await assert.rejects(setStaffPassword(db, other, staffId, next), /not found/);
+  await assert.rejects(setStaffPassword(db, staff, staffId, next), /shop owner/);
+  await setStaffPassword(db, owner, staffId, next);
+  assert.equal(await userFromToken(db, token), null); // old session ended
+  const [here, away] = [await createSession(db, staffId), await createSession(db, staffId)];
+  await assert.rejects(changePassword(db, staff, "wrong", password, here), /current password/);
+  await changePassword(db, staff, next, password, here);
+  assert.ok(await userFromToken(db, here));
+  assert.equal(await userFromToken(db, away), null);
 
   await setStaffActive(db, owner, staffId, false);
   assert.equal(await userFromToken(db, token), null);
