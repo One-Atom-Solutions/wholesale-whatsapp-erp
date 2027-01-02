@@ -38,6 +38,7 @@ Before finishing phase 5, collect real order slips and voice notes.
 - Left: voice, slip photos, quotas.
 
 ## Phase 6
+- Done: the AI keeps helping while a chat waits for staff, and learns daily from staff replies with the owner's approval.
 - Done: super admin (create, switch off, payments, owner password), plans with AI reply and user limits, usage on the shop dashboard.
 - Public signup is removed; only the super admin creates shops.
 - Assumption to confirm: a new shop gets a 14-day trial with 100 AI replies and 2 users.

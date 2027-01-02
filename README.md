@@ -16,6 +16,7 @@ WhatsApp is only the front door: conversations, orders and accounts live in the 
 - **Products:** price, stock in and out, low-stock warning.
 - **Billing:** bills, udhaar (credit) khata, returns, cancellation, today's sale, 80mm printing.
 - **AI (optional):** answers portal chat, drafts order lists with database prices, hands over to staff.
+- **AI training:** once a day the AI reads what staff told customers and suggests answers; it uses them only after the owner approves.
 - **Super admin** (`/admin`): create shops, switch them off, record payments, reset an owner's password.
 - **Plans:** Trial (100 AI replies, 14 days), Starter, Growth, Pro and Custom, with AI reply and user limits.
 - **Order board:** orders the AI drafts in chat move from new to paid, and become a bill in one step.
