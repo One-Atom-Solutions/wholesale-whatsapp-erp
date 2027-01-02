@@ -17,15 +17,16 @@ export function useT() {
 }
 
 // Our own menu: the browser's <select> list cannot be styled.
+// "bare" is only the globe, for a coloured header.
 // "up" opens the menu above the button, for use near the bottom of the screen.
-export function LanguageSelect({ className = "", up = false }: { className?: string; up?: boolean }) {
+export function LanguageSelect({ up = false, bare = false }: { up?: boolean; bare?: boolean }) {
   const lang = useContext(Context);
   const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   return (
     <div
-      className={`relative w-fit self-center text-sm text-slate-900 ${className}`}
+      className={`relative w-fit self-center text-sm ${bare ? "" : "text-slate-900"}`}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
@@ -35,14 +36,14 @@ export function LanguageSelect({ className = "", up = false }: { className?: str
         aria-expanded={open}
         disabled={pending}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 items-center gap-2 rounded-full bg-white px-3 font-medium shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-60"
+        className={bare ? "grid size-11 place-items-center rounded-full hover:bg-black/10 disabled:opacity-60" : "flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 font-medium ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-60"}
       >
-        <Icon name="globe" className="size-4 text-slate-500" />
-        {languages.find((l) => l.id === lang)!.name}
-        <Icon name="down" className={`size-4 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
+        <Icon name="globe" className={bare ? "size-6" : "size-4 text-slate-500"} />
+        {!bare && languages.find((l) => l.id === lang)!.name}
+        {!bare && <Icon name="down" className={`size-4 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />}
       </button>
       {open && (
-        <ul className={`absolute z-20 w-44 ${up ? "bottom-full start-0 mb-1" : "end-0 top-full mt-1"} overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200`}>
+        <ul className={`absolute z-20 w-44 ${up ? "bottom-full start-0 mb-1" : "end-0 top-full mt-1"} overflow-hidden rounded-xl bg-white py-1 text-slate-900 shadow-lg ring-1 ring-slate-200`}>
           {languages.map((l) => (
             <li key={l.id}>
               <button

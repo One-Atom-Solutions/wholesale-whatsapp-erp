@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { getDb } from "@/lib/db";
 import { attempt, type FormState } from "@/lib/form";
 import { Problem } from "@/lib/i18n";
-import { addProduct, moveStock, setPrice, wholeNumber } from "@/lib/products";
+import { addProduct, moveStock, updateProduct, wholeNumber } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 
 async function run(form: FormData, ownerOnly: boolean, work: (tenant: number) => Promise<void>) {
@@ -36,8 +36,13 @@ export async function changeStock(_: FormState, form: FormData) {
   });
 }
 
-export async function changePrice(_: FormState, form: FormData) {
+export async function editProduct(_: FormState, form: FormData) {
   return run(form, true, async (tenant) =>
-    setPrice(await getDb(), tenant, Number(form.get("id")), wholeNumber(form.get("price"), "Sale price")),
+    updateProduct(await getDb(), tenant, Number(form.get("id")), {
+      name: String(form.get("name") ?? ""),
+      price: wholeNumber(form.get("price"), "Sale price"),
+      cost: wholeNumber(form.get("cost") || 0, "Purchase price"),
+      low_stock_at: wholeNumber(form.get("low") || 0, "Low stock"),
+    }),
   );
 }

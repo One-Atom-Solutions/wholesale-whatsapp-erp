@@ -16,18 +16,19 @@ async function Content({ searchParams }: { searchParams: Promise<{ customer?: st
   const query = await searchParams;
   const order = query.order ? await getOrder(db, user.tenant_id, Number(query.order)) : null;
   const initial: Record<number, string> = {};
+  const missing: string[] = []; // ordered items that were renamed since
   for (const item of order && !order.bill_id ? order.items : []) {
     const product = products.find((p) => p.name.toLowerCase() === item.name.toLowerCase());
     if (product) initial[product.id] = String(item.qty);
+    else missing.push(`${item.qty} × ${item.name}`);
   }
-  const requestId = randomUUID();
   return (
     <BillForm
-      key={requestId}
-      requestId={requestId}
+      key={randomUUID()} // every visit starts empty
+      missing={missing}
       products={products}
       customers={customers.rows.map((c) => c.name)}
-      customer={String(query.customer ?? order?.customer ?? "")}
+      customer={String(query.customer ?? (order?.named ? order.customer : "") ?? "")}
       initial={initial}
       orderId={order && !order.bill_id ? order.id : undefined}
     />
@@ -36,7 +37,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ customer?: st
 
 export default function Page({ searchParams }: PageProps<"/dashboard/bills/new">) {
   return (
-    <PageShell title="New bill" wide>
+    <PageShell title="New bill" back="/dashboard/bills">
       <Content searchParams={searchParams} />
     </PageShell>
   );

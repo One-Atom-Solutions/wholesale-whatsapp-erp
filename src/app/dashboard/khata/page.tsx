@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Avatar } from "@/components/Icon";
 import { PageShell } from "@/components/PageShell";
-import { Stat } from "@/components/Stat";
+import { Empty, Stat } from "@/components/Stat";
 import { balances } from "@/lib/billing";
 import { getDb } from "@/lib/db";
 import { rs } from "@/lib/format";
@@ -14,30 +15,33 @@ async function List() {
   const people = await balances(await getDb(), user.tenant_id);
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 md:gap-5">
         <Stat icon="book" tone="bg-amber-50 text-amber-700" label={t("Total udhaar")} value={rs(people.reduce((sum, p) => sum + p.balance, 0))} />
         <Stat icon="people" tone="bg-sky-50 text-sky-700" label={t("Customers")} value={String(people.length)} />
       </div>
-      {people.length === 0 && <p className="card p-8 text-center text-slate-500">{t("No one owes anything.")}</p>}
-      {people.length > 0 && (
-        <ul className="card divide-y divide-slate-100">
+      <div className="card overflow-hidden">
+        {people.length === 0 && <Empty icon="book" text={t("No one owes anything.")} />}
+        <ul className="divide-y divide-slate-100">
           {people.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <Avatar name={p.name} className="size-9! text-sm" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-              <bdi dir="ltr" className="font-semibold text-amber-800 tabular-nums">{rs(p.balance)}</bdi>
-              <div className="w-full md:w-80"><PayForm id={p.id} name={p.name} /></div>
+            <li key={p.id} className="flex items-center gap-3 px-4 py-3.5 md:px-5">
+              <Avatar name={p.name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{p.name}</span>
+                <bdi dir="ltr" className="font-bold text-amber-800 tabular-nums">{rs(p.balance)}</bdi>
+              </span>
+              <Link href={`/dashboard/bills?q=${encodeURIComponent(p.name)}`} className="btn min-h-10! max-sm:hidden">{t("Bills")}</Link>
+              <PayForm id={p.id} name={p.name} balance={p.balance} />
             </li>
           ))}
         </ul>
-      )}
+      </div>
     </>
   );
 }
 
 export default function Page() {
   return (
-    <PageShell title="Udhaar khata" wide>
+    <PageShell title="Udhaar khata" subtitle="Who owes you, largest first.">
       <List />
     </PageShell>
   );

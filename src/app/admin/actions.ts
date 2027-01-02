@@ -62,5 +62,5 @@ export async function savePayment(_: FormState, form: FormData) {
 export async function newOwnerPassword(_: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
   const state = await attempt(form, async () => resetOwnerPassword(await getDb(), Number(form.get("id")), text(form, "password")));
-  return { error: state.error };
+  return { ok: state.ok, error: state.error };
 }

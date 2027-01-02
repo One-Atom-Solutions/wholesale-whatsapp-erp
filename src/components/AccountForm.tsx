@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
+import { FormError } from "@/components/form";
 import { useT } from "@/components/Lang";
 import type { FormState } from "@/lib/form";
 
-type Field = { name: string; label: string; type?: string; hint?: string };
+type Field = { name: string; label: string; type?: string; hint?: string; autoComplete?: string };
 
 export function AccountForm({ action, fields, button }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
@@ -14,24 +15,15 @@ export function AccountForm({ action, fields, button }: {
   const [state, submit, pending] = useActionState(action, {});
   const t = useT();
   return (
-    <form action={submit} className="space-y-3">
+    <form action={submit} className="space-y-4">
       {fields.map((f) => (
-        <label key={f.name} className="block text-sm text-slate-600">
-          {f.label}
-          <input
-            name={f.name}
-            type={f.type ?? "text"}
-            required
-            defaultValue={state.values?.[f.name]}
-            placeholder={f.hint}
-            className="field mt-1 text-slate-900"
-          />
+        <label key={f.name} className="label">
+          <span>{f.label}</span>
+          <input name={f.name} type={f.type ?? "text"} required autoComplete={f.autoComplete ?? "off"} defaultValue={state.values?.[f.name]} placeholder={f.hint} className="field" />
         </label>
       ))}
-      {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      <button disabled={pending} className="min-h-11 w-full rounded-lg bg-(--brand,#047857) font-semibold text-white disabled:opacity-40">
-        {pending ? t("Please wait...") : button}
-      </button>
+      <FormError text={state.error} />
+      <button disabled={pending} className="btn-primary min-h-12 w-full">{pending ? t("Please wait...") : button}</button>
     </form>
   );
 }

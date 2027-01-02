@@ -1,20 +1,36 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
+import { FormError, useSave } from "@/components/form";
 import { useT } from "@/components/Lang";
+import { Modal } from "@/components/Modal";
+import { rs } from "@/lib/format";
 import { payKhata } from "../bills/actions";
 
-export function PayForm({ id, name }: { id: number; name: string }) {
-  const [state, action, pending] = useActionState(payKhata, {});
+function Form({ id, name, balance, close }: { id: number; name: string; balance: number; close: () => void }) {
+  const t = useT();
+  const [amount, setAmount] = useState("");
+  const [state, action, pending] = useSave(payKhata, { done: "Payment added", after: close });
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="id" value={id} />
+      <p className="flex justify-between rounded-xl bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-900">{t("Total udhaar")}<bdi dir="ltr" className="font-bold tabular-nums">{rs(balance)}</bdi></p>
+      <label className="label">
+        <span>{t("Amount paid")} (Rs)</span>
+        <input name="amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} required autoFocus inputMode="numeric" aria-label={t("Amount received from {name}", { name })} className="field text-lg font-semibold" />
+      </label>
+      <button type="button" onClick={() => setAmount(String(balance))} className="btn">{t("Full amount")}</button>
+      <FormError text={state.error} />
+      <button disabled={pending} className="btn-primary w-full">{pending ? t("Saving...") : t("Add payment")}</button>
+    </form>
+  );
+}
+
+export function PayForm(props: { id: number; name: string; balance: number }) {
   const t = useT();
   return (
-    <form action={action} className="w-full">
-      <input type="hidden" name="id" value={id} />
-      <div className="flex gap-2">
-        <input name="amount" required inputMode="numeric" placeholder={t("Amount paid")} aria-label={t("Amount received from {name}", { name })} className="field min-w-0 flex-1" />
-        <button disabled={pending} className="btn-primary shrink-0">{t("Add payment")}</button>
-      </div>
-      {state.error && <p role="alert" className="mt-1 text-sm text-red-700">{state.error}</p>}
-    </form>
+    <Modal title={props.name} trigger={t("Add payment")} className="btn-primary min-h-10! shrink-0">
+      {(close) => <Form {...props} close={close} />}
+    </Modal>
   );
 }

@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
+/* The built-in variant also matches lang="ur-Latn", which would mirror Roman Urdu screens. */
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
 }
 
 body {
-  background: var(--color-slate-50);
+  background: #f4f6f8;
   color: var(--color-slate-900);
 }
 
-/* Dotted chat wallpaper on top of the theme colour */
+button:not(:disabled), summary { cursor: pointer; }
+@layer base { :focus-visible { outline: 2px solid var(--brand, #008069); outline-offset: 2px; } }
+
+/* Faint shop drawings on top of the theme colour */
 .chat-wall {
-  background-color: var(--wall);
-  background-image: radial-gradient(rgb(0 0 0 / 0.05) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background: var(--wall) url("/chat-wall.svg") 0 0 / 236px;
 }
 
 /* 80mm thermal receipt; also fine on A4 */
@@ -24,15 +28,27 @@ body {
 }
 
 [dir="rtl"] {
-  font-family: var(--font-urdu), serif;
+  font-family: Geist, var(--font-urdu), sans-serif; /* numbers and English names stay in Geist */
   line-height: 2;
 }
 
-/* Shared look of dashboard pages */
+dialog::backdrop { background: rgb(15 23 42 / 0.45); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open], .rise { animation: rise 0.18s ease-out; }
+}
+
+/* Shared look of every page */
 @layer components {
-  .card { @apply rounded-xl border border-slate-200 bg-white; }
-  .field { @apply min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-(--brand); }
-  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-40; }
-  .btn-primary { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-(--brand) px-4 text-sm font-medium text-white hover:brightness-95 disabled:opacity-40; }
-  .badge { @apply inline-block rounded-md px-1.5 py-0.5 text-xs font-medium; }
+  .card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.05)]; }
+  .field { @apply block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-[15px] text-slate-900 transition placeholder:text-slate-400 hover:border-slate-400 focus:border-(--brand,#008069) focus:ring-3 focus:ring-(--brand,#008069)/15 focus:outline-none; }
+  .label { @apply flex flex-col gap-1.5 text-sm font-medium text-slate-700; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-45 aria-pressed:border-(--brand,#008069) aria-pressed:bg-(--brand,#008069)/8 aria-pressed:text-(--brand,#008069); }
+  .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-(--brand,#008069) px-4 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-45; }
+  .btn-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-45; }
+  .chip { @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 aria-[current=page]:border-transparent aria-[current=page]:bg-(--brand) aria-[current=page]:text-white; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+  .thead { @apply border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-500; }
+  .link { @apply font-semibold text-(--brand,#008069) hover:underline; }
 }

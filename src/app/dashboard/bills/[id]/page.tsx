@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/PageShell";
 import { getBill } from "@/lib/billing";
@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { dateTime, rs } from "@/lib/format";
 import { getT } from "@/lib/lang";
 import { requireUser } from "@/lib/session";
+import { BillBadge } from "../BillBadge";
 import { PrintButton } from "./PrintButton";
 import { ReturnForms } from "./ReturnForms";
 
@@ -18,10 +19,10 @@ async function Receipt({ params }: { params: Promise<{ id: string }> }) {
     <div className={`flex justify-between ${bold ? "font-bold" : ""}`}><span>{label}</span><bdi dir="ltr" className="tabular-nums">{value}</bdi></div>
   );
   return (
-    <>
-      <article className="receipt card mx-auto max-w-xs space-y-2 p-4 text-sm print:border-0">
+    <div className="grid items-start justify-center gap-5 md:grid-cols-[22rem_20rem] print:block">
+      <article className="receipt card w-full space-y-2 p-5 text-sm print:border-0 print:p-0 print:shadow-none">
         <h2 className="text-center text-base font-bold">{user.shop}</h2>
-        <p className="text-center">{t("Bill")} #{bill.number} · <bdi dir="ltr">{dateTime(bill.created_at)}</bdi></p>
+        <p className="text-center text-slate-600">{t("Bill")} #{bill.number} · <bdi dir="ltr">{dateTime(bill.created_at)}</bdi></p>
         {bill.cancelled_at && <p className="border-2 border-red-700 py-1 text-center font-bold text-red-700">{t("Cancelled")}</p>}
         {bill.customer && <p>{t("Customer:")} {bill.customer}</p>}
         <ul className="border-y border-dashed border-slate-400 py-2">
@@ -45,17 +46,23 @@ async function Receipt({ params }: { params: Promise<{ id: string }> }) {
         )}
         <p className="pt-2 text-center">{t("Thank you!")}</p>
       </article>
-      <PrintButton />
-      {user.role === "owner" && !bill.cancelled_at && bill.items.some((i) => i.qty > i.returned) && (
-        <ReturnForms key={bill.returned} billId={bill.id} requestId={randomUUID()} items={bill.items} />
-      )}
-    </>
+      <div className="space-y-3 print:hidden">
+        <section className="card space-y-3 p-5">
+          <div className="flex items-center justify-between gap-3"><span className="text-sm text-slate-500">{t("Status")}</span><BillBadge bill={bill} /></div>
+          <PrintButton />
+          {bill.customer && <Link href={`/dashboard/bills?q=${encodeURIComponent(bill.customer)}`} className="btn w-full">{t("All bills of this customer")}</Link>}
+        </section>
+        {user.role === "owner" && !bill.cancelled_at && bill.items.some((i) => i.qty > i.returned) && (
+          <ReturnForms key={bill.returned} billId={bill.id} items={bill.items} />
+        )}
+      </div>
+    </div>
   );
 }
 
 export default function Page({ params }: PageProps<"/dashboard/bills/[id]">) {
   return (
-    <PageShell title="Bill">
+    <PageShell title="Bill" back="/dashboard/bills">
       <Receipt params={params} />
     </PageShell>
   );

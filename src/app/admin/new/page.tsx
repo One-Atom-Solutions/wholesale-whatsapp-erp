@@ -1,17 +1,17 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { AccountForm } from "@/components/AccountForm";
 import { requireAdmin } from "@/lib/admin-session";
 import { getT } from "@/lib/lang";
 import { createShop } from "../actions";
+import { AdminHead } from "../parts";
 
 async function NewShop() {
   await requireAdmin();
   const t = await getT();
   return (
-    <>
-      <Link href="/admin" className="inline-block py-2 text-emerald-800">{t("Back")}</Link>
-      <h1 className="text-xl font-bold">{t("New shop")}</h1>
+    <div className="mx-auto max-w-lg space-y-5">
+      <AdminHead title={t("New shop")} back="/admin" />
+      <div className="card p-5">
       <AccountForm
         action={createShop}
         button={t("Create shop")}
@@ -22,7 +22,8 @@ async function NewShop() {
           { name: "password", label: t("Password (at least 8 characters)"), type: "password" },
         ]}
       />
-    </>
+      </div>
+    </div>
   );
 }
 

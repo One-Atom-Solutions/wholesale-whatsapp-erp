@@ -13,7 +13,7 @@ async function Orders() {
   const orders = await listOrders(await getDb(), user.tenant_id);
   return (
     <>
-      {orders.length === 0 && <p className="text-sm text-slate-500">{t("Orders the AI takes in chat appear here.")}</p>}
+      {orders.length === 0 && <p className="card p-4 text-sm text-slate-600">{t("Orders the AI takes in chat appear here.")}</p>}
       <Board orders={orders.map(({ created_at, ...o }) => ({ ...o, time: when.format(created_at) }))} />
     </>
   );
@@ -21,7 +21,7 @@ async function Orders() {
 
 export default function Page() {
   return (
-    <PageShell title="Orders" subtitle="Drag and drop orders between stages." wide>
+    <PageShell title="Orders" subtitle="Drag and drop orders between stages.">
       <Orders />
     </PageShell>
   );
