@@ -6,6 +6,7 @@ import { useT } from "./Lang";
 
 const emojis = ["👍", "🙏", "😊", "✅", "❌", "📦", "💰", "🖊️", "📒", "🚚"];
 const tool = "grid size-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-black/5 disabled:opacity-40";
+const round = "grid size-11 shrink-0 place-items-center rounded-full bg-(--brand) text-white shadow-sm disabled:opacity-60";
 
 // onSend returns false when the message did not go, so the text stays in the box.
 export function Composer({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
@@ -26,7 +27,7 @@ export function Composer({ onSend }: { onSend: (text: string) => Promise<boolean
   }
 
   return (
-    <div className="bg-[#f0f2f5] p-2">
+    <div className="chat-wall p-2">
       {showEmoji && (
         <div className="mb-2 flex flex-wrap gap-1">
           {emojis.map((e) => (
@@ -34,14 +35,32 @@ export function Composer({ onSend }: { onSend: (text: string) => Promise<boolean
           ))}
         </div>
       )}
-      <form onSubmit={submit} className="flex items-center gap-1">
-        <button type="button" aria-label={t("Emoji")} aria-expanded={showEmoji} onClick={() => setShowEmoji((s) => !s)} className={tool}><Icon name="smile" /></button>
-        <button type="button" disabled aria-label={t("Photo or file (soon)")} title={t("Soon")} className={tool}><Icon name="clip" /></button>
-        <input value={text} onChange={(e) => setText(e.target.value)} dir="auto" aria-label={t("Message")} placeholder={t("Message")} maxLength={2000} className="min-h-11 min-w-0 flex-1 rounded-full bg-white px-4 text-base outline-(--brand)" />
+      <form onSubmit={submit} className="flex items-end gap-2">
+        <div className="flex min-w-0 flex-1 items-end rounded-3xl bg-white px-1 shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]">
+          <button type="button" aria-label={t("Emoji")} aria-expanded={showEmoji} onClick={() => setShowEmoji((s) => !s)} className={tool}><Icon name="smile" /></button>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends, Shift+Enter starts a new line.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            rows={1}
+            dir="auto"
+            enterKeyHint="send"
+            aria-label={t("Message")}
+            placeholder={t("Message")}
+            maxLength={2000}
+            className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-base leading-6 outline-none"
+          />
+          <button type="button" disabled aria-label={t("Photo or file (soon)")} title={t("Soon")} className={tool}><Icon name="clip" /></button>
+        </div>
         {text.trim() ? (
-          <button type="submit" disabled={busy} aria-label={t("Send")} className="grid size-11 shrink-0 place-items-center rounded-full bg-(--brand) text-white disabled:opacity-40"><Icon name="send" className="size-5 rtl:-scale-x-100" /></button>
+          <button type="submit" disabled={busy} aria-label={t("Send")} className={round}><Icon name="send" className="size-5 rtl:-scale-x-100" /></button>
         ) : (
-          <button type="button" disabled aria-label={t("Voice (soon)")} title={t("Soon")} className="grid size-11 shrink-0 place-items-center rounded-full bg-(--brand) text-white opacity-40"><Icon name="mic" className="size-5" /></button>
+          <button type="button" disabled aria-label={t("Voice (soon)")} title={t("Soon")} className={round}><Icon name="mic" className="size-5" /></button>
         )}
       </form>
     </div>

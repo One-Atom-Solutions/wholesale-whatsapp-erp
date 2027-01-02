@@ -13,7 +13,7 @@ async function Shop({ params }: { params: Promise<{ shop: string }> }) {
   const shop = await findShop(slug);
   if (!shop) notFound();
   const linkUrl = shop.whatsapp ? `https://wa.me/${shop.whatsapp}?text=${encodeURIComponent(t("Assalam o alaikum, please send me my chat link"))}` : null;
-  return <CustomerChat slug={slug} shopName={shop.name} linkUrl={linkUrl} initial={await loadChat(slug)} />;
+  return <CustomerChat slug={slug} shopName={shop.name} theme={shop.theme} logo={shop.logo} linkUrl={linkUrl} initial={await loadChat(slug)} />;
 }
 
 export default async function Page({ params }: PageProps<"/c/[shop]">) {
